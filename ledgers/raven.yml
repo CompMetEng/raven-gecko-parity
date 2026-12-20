@@ -2502,9 +2502,10 @@ entries:
   - python: raven_toolbox.analysis.CRHMCInfo
     status: internal
     reason: Result type of sample_crhmc, not a standalone entry point.
-  - python: raven_toolbox.analysis.sample_crhmc
-    status: matlab-pending
-    notes: Python port of RAVEN's sampleCRHMC; the MATLAB function is on the unmerged RAVEN branch feat/crhmc-polytope.
+  - matlab: sampleCRHMC
+    python: raven_toolbox.analysis.sample_crhmc
+    status: parity
+    notes: Documented counterpart; no scenario compares the two yet.
   - python: raven_toolbox.biomass.LinkedPseudoreaction
     status: unreviewed
     notes: no obvious MATLAB counterpart; decide whether one is needed
@@ -2541,3 +2542,6 @@ entries:
   - python: raven_toolbox.utils.solve_milp
     status: unreviewed
     notes: 'no confident pairing; closest MATLAB functions: solveLP'
+  - matlab: selectCRHMCDraws
+    status: subsumed
+    reason: Python has select_crhmc_draws in raven_toolbox.analysis.crhmc, used by sample_crhmc; it is not exported from raven_toolbox.analysis.

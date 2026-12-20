@@ -1257,11 +1257,13 @@ entries:
     status: internal
     reason: Re-export of raven_toolbox.utils.protein.calculate_mw, also exported as geckopy.calculate_mw.
   - matlab: ecTreeMeasurements
-    status: unreviewed
-    notes: no obvious Python counterpart; decide whether one is needed
+    python: geckopy.gather_kcats.ec_tree_measurements
+    status: parity
+    notes: Documented counterpart; no scenario compares the two yet.
   - matlab: flagTunedKcats
-    status: unreviewed
-    notes: no obvious Python counterpart; decide whether one is needed
+    python: geckopy.kcat_tuning.flag_tuned_kcats
+    status: parity
+    notes: Documented counterpart; no scenario compares the two yet.
   - matlab: kcatEvidence
     status: unreviewed
     notes: 'no confident pairing; closest Python exports: kcat_evidence, kcat_evidence'
@@ -1270,8 +1272,9 @@ entries:
     status: unreviewed
     notes: auto-paired (exact name match); confirm the behaviour actually matches
   - matlab: plotKcatDistribution
-    status: unreviewed
-    notes: no obvious Python counterpart; decide whether one is needed
+    python: geckopy.gather_kcats.plot_kcat_distribution
+    status: parity
+    notes: Documented counterpart; no scenario compares the two yet.
   - matlab: warnOnGlpk
     status: unreviewed
     notes: no obvious Python counterpart; decide whether one is needed
@@ -1281,3 +1284,6 @@ entries:
   - python: geckopy.kcat_evidence
     status: unreviewed
     notes: 'no confident pairing; closest MATLAB functions: kcatEvidence'
+  - python: geckopy.gather_kcats.EcTreeMeasurements
+    status: internal
+    reason: Result type of ec_tree_measurements, not a standalone entry point.
