@@ -11,8 +11,8 @@ model = loadConventionalGEM('modelAdapter', adapter);
 inputs = ctx.inputs;
 ev = inputs.evotune;
 
-params = evotune_adapter(adapter, ev, ev.max_growth_weight);
-heavy = evotune_adapter(adapter, ev, ev.heavy_max_growth_weight);
+params = evotune_adapter(adapter, ev, ev.max_growth_weight, char(inputs.bio_rxn));
+heavy = evotune_adapter(adapter, ev, ev.heavy_max_growth_weight, char(inputs.bio_rxn));
 data = evo_data(inputs, 'flux_two_columns_file', {}, params);
 
 results = struct();
@@ -54,9 +54,12 @@ results.helpers = helpers(inputs);
 end
 
 
-function adapter = evotune_adapter(adapter, ev, maxGrowthWeight)
+function adapter = evotune_adapter(adapter, ev, maxGrowthWeight, bioRxn)
+% The growth reaction comes from the adapter (evotuneScore), not from the data files.
+adapter.params.bioRxn = bioRxn;
 adapter.params.evotune = struct( ...
     'kcatSources', {reshape(cellstr(ev.source_groups), 1, [])}, ...
+    'kcatGroups', {reshape(cellstr(ev.source_groups), 1, [])}, ...
     'sigma0logSource', reshape(double(ev.sigma0_log_source), [], 1), ...
     'sigma0logDefault', double(ev.sigma0_log_default), ...
     'tieIsozymes', false, ...
