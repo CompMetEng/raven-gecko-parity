@@ -40,14 +40,10 @@ entries:
       configured by model_adapter.toml (template adapterTemplate.toml, written by `geckopy init` in geckopy),
       which replaces the class; convertAdapterToToml converts an adapter class, and createGECKOproject
       'adapterFormat', 'class' is deprecated. Not a library function in geckopy.
-  - matlab: fillCarbonNum
-    status: internal
-    reason: Helper of evotuneScore (adds a per-reaction carbon weight for CMA-ES tuning's RMSE, clamping the
-      biomass reaction and zero-carbon exchanges to a nonzero weight), not a standalone entry point.
   - matlab: addCarbonNum
     status: subsumed
-    reason: Deprecated alias for fillCarbonNum (src/deprecated/addCarbonNum.m); warns with GECKO:deprecatedName
-      and forwards to it. Not a separate function to track.
+    reason: Removed in GECKO 4 (src/deprecated/addCarbonNum.m); raises GECKO:removedFunction and names RAVEN's
+      computeCarbonWeights as the replacement. Not a separate function to track.
   - matlab: addNewRxnsToEC
     python: geckopy.add_new_rxns_to_ec
     status: parity
@@ -116,11 +112,11 @@ entries:
     notes: >-
       Summarises the BRENDA kcat rows per EC number for reviewKcatAssignment: number of rows and maximum of the max view, median of the median view, the rounded values of both views and the number of specific-activity rows. ecStatsFromBrenda takes the max view and the median view as two loadBRENDAdata outputs (the third argument; without it kcatMedian is NaN and a warning is given), keeps the case of the EC numbers, and agrees with ec_stats_from_brenda on the BRENDA folders of kcat_review_stats_ectestgem, including an EC with a lowercase letter in kcat.tsv, mw.tsv and sa.tsv. geckopy exports ec_stats_from_brenda and the EcStats class from geckopy and geckopy.gather_kcats.
   - matlab: evotuneScore
-    python: geckopy.kcat_tuning.evotune.evotune_distance
-    status: parity
-    notes: 'Scores one candidate kcat set (simulate + RMSE). geckopy splits this across kcat_tuning.evotune.simulate.simulate_evotune_dataset (the
-      simulate half, internal there) and kcat_tuning.evotune.distance.evotune_distance/dataset_rmse (geckopy#51,
-      the RMSE half --- evotune_distance is the top-level entry point, dataset_rmse its per-dataset helper).'
+    status: subsumed
+    reason: Scores one candidate kcat set with RAVEN's simulateConditions and experimentDistance. geckopy has no
+      public counterpart; the scoring is inside cmaes_kcat_tuning, screen_kcat_leverage and
+      tune_prior_penalty_weight, which call raven_toolbox.experiments.simulate_conditions and
+      experiment_distance (ledger rows simulateConditions and experimentDistance in raven.yml).
   - matlab: isozymeTieMap
     python: geckopy.kcat_tuning.evotune.isozyme_tie_map
     status: parity
@@ -130,9 +126,10 @@ entries:
     notes: >-
       Groups isozyme-copy kcat rows that share a base reaction (the id before _EXP_), a prior value (to relTol) and, when sources are given, a source, into one tied tuning parameter; each entry is the lowest index of its group. geckopy has isozyme_tie_map in kcat_tuning/evotune/tying.py, which returns 0-based indices where isozymeTieMap returns 1-based ones. The tie_map case of evotune_edge_cases_ectestgem agrees with and without sources and for a length mismatch, which raises on both sides.
   - matlab: loadEvotuneData
-    python: geckopy.kcat_tuning.evotune.load_evotune_data
-    status: parity
-    notes: 'Loads the optional flux/max-growth/zero-flux experimental TSVs for CMA-ES tuning. Matches kcat_tuning.evotune.data.load_evotune_data (geckopy#51).'
+    status: subsumed
+    reason: Loads the optional flux, max-growth and zero-flux TSVs of the model adapter's data folder with RAVEN's
+      loadExperimentData. geckopy has no wrapper; the tuning functions call
+      raven_toolbox.experiments.load_experiment_data (ledger row loadExperimentData in raven.yml).
   - matlab: nChanged
     python: geckopy.kcat_tuning.evotune.n_changed
     status: parity
@@ -371,32 +368,9 @@ entries:
   - python: geckopy.kcat_tuning.annotate_from_model
     status: internal
     reason: Looks up names/EC codes/sources for corrections(), not a standalone entry point.
-  - python: geckopy.kcat_tuning.evotune.EvotuneData
-    status: internal
-    reason: Return type of load_evotune_data, not a standalone entry point.
   - python: geckopy.kcat_tuning.evotune.EvotuneResult
     status: internal
     reason: Return type of cmaes_kcat_tuning, not a standalone entry point.
-  - python: geckopy.kcat_tuning.evotune.ConditionSimResult
-    status: internal
-    reason: Return type of simulate_evotune_dataset, not a standalone entry point.
-  - python: geckopy.kcat_tuning.evotune.simulate_evotune_dataset
-    status: internal
-    reason: 'FBA simulation half shared by evotuneScore''s Python port (evotune_distance/dataset_rmse score
-      the result) and the tuning/screening loop''s per-candidate scoring; not a standalone entry point.'
-  - python: geckopy.kcat_tuning.evotune.dataset_rmse
-    status: internal
-    reason: Per-dataset RMSE helper of evotune_distance, evotuneScore's Python port; not a standalone entry point.
-  - python: geckopy.kcat_tuning.evotune.compute_excarbon
-    status: internal
-    reason: 'Per-reaction carbon-weight helper for evotune''s RMSE, the Python counterpart of MATLAB''s
-      fillCarbonNum (itself internal); not a standalone entry point.'
-  - python: geckopy.kcat_tuning.evotune.BIOMASS_CARBON_EQUIV
-    status: internal
-    reason: Tuning constant, not an entry point.
-  - python: geckopy.kcat_tuning.evotune.INFEASIBLE_PENALTY
-    status: internal
-    reason: Tuning constant, not an entry point.
   - python: geckopy.kcat_tuning.evotune.UNLABELLED_GROUP
     status: internal
     reason: Sentinel group name for an unmatched kcat source, not an entry point.
@@ -731,9 +705,10 @@ entries:
     differs: []
     notes: >-
       Either reader loads either file with the same ec data, charge, SBO terms, subsystems, gene names and description (ec_model_io_crossload_ectestgem), including a file in which only some reactions carry a subsystem. That needs the readYAMLmodel of RAVEN with CompMetEng/RAVEN#14, which keeps each subsystem with its reaction; earlier versions flatten the subsystems with [model.subSystems{:}], which drops empty cells and moves the entries to the first reactions. The row has no difference of its own; ec_model_io_ectestgem compares the files each side writes and differs there (see saveEcModel). Both readers load the tutorial ecYeastGEM, ecYeastGEM 9.1.1, the light Human-GEM ecModel (whose file, written by GECKO 3, has `enzymes: !!omap` entries without content, read as no enzymes) and the GECKO 3 file of eciYali5-GEM (three notes written with doubled quotes, reverse protein reactions turned forward on reading) to the same model (ec_model_load_ecyeastgem, ec_model_load_ecyeastgem911, ec_model_load_light_humangem, ec_model_io_eciyali5). Both readers read an ec reaction without an `enzymes` entry as a reaction without enzymes, and each reads the file the other wrote with such a reaction (R5 of the ecTestGEM ecModel, a `standard` kcat row; ec_model_io_crossload_ectestgem). raven_toolbox's read_yaml_model reads, as readYAMLmodel does, a content-less `enzymes: !!omap` and `enzymes: !!omap []` as no enzymes, and repairs a scalar written as ""text"", a double-quoted value with an unescaped interior quote and a single-quoted value with an apostrophe.
-  - matlab: loadFluxData
-    python: geckopy.load_flux_data
-    status: parity
+  - python: geckopy.load_flux_data
+    status: via-dependency
+    reason: Re-export of raven_toolbox.experiments.load_flux_data; the MATLAB function is RAVEN's loadFluxData
+      (ledger row loadFluxData in raven.yml), no longer a GECKO function.
     differs: []
     scenarios:
       - flexibilize_concs_ectestgem
@@ -801,9 +776,6 @@ entries:
     status: matlab-only
     reason: 'Deliberate design divergence: geckopy has no global default adapter. Pass adapter= explicitly
       or set model.adapter, so there is no manager to port.'
-  - matlab: parseGECKOargs
-    status: internal
-    reason: MATLAB varargin parsing glue. Python uses ordinary keyword arguments.
   - matlab: plotEcFVA
     status: matlab-only
     reason: 'Not ported: plot directly from the ec_fva DataFrame with matplotlib or seaborn. geckopy docs/migrating_from_gecko_matlab.md
@@ -1282,3 +1254,37 @@ entries:
     status: python-only
     reason: Reads a kcat source file without a model. MATLAB reads the file inside loadKcatSource, which
       then maps the rows.
+  - matlab: ecTreeMeasurements
+    status: unreviewed
+    notes: no obvious Python counterpart; decide whether one is needed
+  - matlab: flagTunedKcats
+    status: unreviewed
+    notes: no obvious Python counterpart; decide whether one is needed
+  - matlab: kcatEvidence
+    status: unreviewed
+    notes: 'no confident pairing; closest Python exports: kcat_evidence, kcat_evidence'
+  - matlab: kcatsForReactions
+    python: geckopy.kcats_for_reactions
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: plotKcatDistribution
+    status: unreviewed
+    notes: no obvious Python counterpart; decide whether one is needed
+  - matlab: warnOnGlpk
+    status: unreviewed
+    notes: no obvious Python counterpart; decide whether one is needed
+  - python: geckopy.databases.calculate_mw
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: calculateMW'
+  - python: geckopy.databases.FluxData
+    status: via-dependency
+    reason: Re-export of raven_toolbox.experiments.FluxData; the MATLAB side is RAVEN's loadFluxData (raven.yml).
+  - python: geckopy.databases.load_flux_data
+    status: via-dependency
+    reason: Re-export of raven_toolbox.experiments.load_flux_data; the MATLAB side is RAVEN's loadFluxData (raven.yml).
+  - python: geckopy.gather_kcats.KcatEvidence
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: kcatEvidence'
+  - python: geckopy.kcat_evidence
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: kcatEvidence'

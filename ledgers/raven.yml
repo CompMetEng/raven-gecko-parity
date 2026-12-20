@@ -495,36 +495,36 @@ entries:
       for a function that stays supported rather than being scheduled for removal: getINITModel and runINIT
       (tINIT/getINITModel.m, tINIT/runINIT.m) point callers at ftINIT. Session-scoped MATLAB warning state; no
       Python counterpart to point at, since raven_toolbox never had a separate tINIT-vs-ftINIT split.'
-  - matlab: loadDeltaGCSV
-    python: raven_toolbox.annotation.load_delta_g_csv
+  - matlab: loadDeltaG
+    python: raven_toolbox.annotation.load_delta_g
     status: parity
     scenarios:
       - delta_g_csv_smallyeast
-    notes: 'Split from deltaGCSV (RAVEN#719), one function per direction, matching load_delta_g_csv /
-      save_delta_g_csv one-for-one instead of a single function bundling both behind a direction string. Both
+    notes: 'Split from deltaGCSV (RAVEN#719), one function per direction, matching load_delta_g /
+      save_delta_g one-for-one instead of a single function bundling both behind a direction string. Both
       match a CSV row to a model id and stamp its value; a CSV row whose id is not in the model, or a model id
       the CSV does not mention, is silently left alone on both sides. Both currently store yeast-GEM''s "no
-      measurement" sentinel, 10000000.0 (named in load_delta_g_csv''s own docstring, which cites yeast-GEM''s
+      measurement" sentinel, 10000000.0 (named in load_delta_g''s own docstring, which cites yeast-GEM''s
       checkrxnDirection.m as gating on this exact value, true for 777 of yeast-GEM''s 4102 reaction rows),
-      exactly as written rather than treating it as absent: RAVEN#719 dropped loadDeltaGCSV''s
-      sentinel-filtering argument entirely, and load_delta_g_csv''s own missing_value opt-in already defaults
+      exactly as written rather than treating it as absent: RAVEN#719 dropped loadDeltaG''s
+      sentinel-filtering argument entirely, and load_delta_g''s own missing_value opt-in already defaults
       to None (raven-toolbox#102, merged before RAVEN#719) --- raven-toolbox#119 (open) proposes removing that
       opt-in outright to match, but the two current defaults already agree without it. NOT COMPARABLE, and not
       itself compared: where the value ends up stored --- RAVEN keeps metDeltaG/rxnDeltaG as numeric array
       fields on the model struct; raven_toolbox stores the same fact as a string on each entity''s own
       notes[''deltaG''] (cobra has no per-entity numeric side-table to put it in). Both are normalised to a
       plain float (or NaN) before comparison, so that representational difference never shows up as one.'
-  - matlab: saveDeltaGCSV
-    python: raven_toolbox.annotation.save_delta_g_csv
+  - matlab: saveDeltaG
+    python: raven_toolbox.annotation.save_delta_g
     status: parity
     scenarios:
       - save_delta_g_csv_smallyeast
-    notes: 'The write half of the loadDeltaGCSV/saveDeltaGCSV split (RAVEN#719). Both write one row per entity,
+    notes: 'The write half of the loadDeltaG/saveDeltaG split (RAVEN#719). Both write one row per entity,
       in model order, verbatim from whatever the model already holds --- neither interprets or filters a value
       on the way out, so a stamped sentinel round-trips literally and an unstamped entity is written as NaN
-      rather than omitted, on both sides. NOT COMPARABLE: verbose output (saveDeltaGCSV''s verbose flag prints a
-      confirmation/skip line per file; save_delta_g_csv has no equivalent option at all --- the read direction
-      has the opposite asymmetry, where load_delta_g_csv''s verbose exists and loadDeltaGCSV''s does not).'
+      rather than omitted, on both sides. NOT COMPARABLE: verbose output (saveDeltaG''s verbose flag prints a
+      confirmation/skip line per file; save_delta_g has no equivalent option at all --- the read direction
+      has the opposite asymmetry, where load_delta_g''s verbose exists and loadDeltaG''s does not).'
   - matlab: diffModels
     python: raven_toolbox.comparison.diff_models
     status: parity
@@ -2355,3 +2355,175 @@ entries:
     status: python-only
     reason: Result type. RAVEN returns several parallel outputs; raven-toolbox returns one dataclass, so this
       has no MATLAB counterpart by design.
+  - matlab: applyFluxDataConstraints
+    python: raven_toolbox.experiments.apply_flux_data_constraints
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: balanceChainAbundance
+    python: raven_toolbox.lipids.balance_chain_abundance
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: chainBalance
+    python: raven_toolbox.lipids.chain_balance
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: chainFractions
+    status: unreviewed
+    notes: 'no confident pairing; closest Python exports: classify_reactions'
+  - matlab: computeCarbonWeights
+    python: raven_toolbox.experiments.compute_carbon_weights
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: datasetMetrics
+    status: unreviewed
+    notes: 'no confident pairing; closest Python exports: dataset_rmse'
+  - matlab: datasetRmse
+    python: raven_toolbox.experiments.dataset_rmse
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: experimentDistance
+    python: raven_toolbox.experiments.experiment_distance
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: getGAM
+    python: raven_toolbox.biomass.get_gam
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: loadExperimentData
+    python: raven_toolbox.experiments.load_experiment_data
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: loadFluxData
+    python: raven_toolbox.experiments.load_flux_data
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: readLipidConfig
+    status: unreviewed
+    notes: 'no confident pairing; closest Python exports: LipidConfig, read_config'
+  - matlab: readLipidProfile
+    status: unreviewed
+    notes: 'no confident pairing; closest Python exports: read_profile'
+  - matlab: setLipidComposition
+    python: raven_toolbox.lipids.set_lipid_composition
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: simulateConditions
+    python: raven_toolbox.experiments.simulate_conditions
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: slimer
+    python: raven_toolbox.lipids.slimer
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: unslimer
+    python: raven_toolbox.lipids.unslimer
+    status: unreviewed
+    notes: auto-paired (exact name match); confirm the behaviour actually matches
+  - matlab: writeLipidConfig
+    status: unreviewed
+    notes: 'no confident pairing; closest Python exports: write_config, LipidConfig'
+  - python: raven_toolbox.analysis.CRHMCInfo
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.analysis.sample_crhmc
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: sampleCHRR, sampleACHR'
+  - python: raven_toolbox.annotation.find_met_smiles
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: findLeakMetabolite'
+  - python: raven_toolbox.annotation.met_smiles
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: addMets'
+  - python: raven_toolbox.biomass.bootstrap_gam
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.fit_gam
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.fit_maintenance
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.huber_loss
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.LinkedPseudoreaction
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.log_ratio
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.MaintenanceConfig
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.MaintenanceFit
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.min_uptake
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.ngam_from_maintenance_coefficient
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.study_weights
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.biomass.uptake_grid
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.experiments.BIOMASS_CARBON_EQUIV
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.experiments.ConditionSimResult
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.experiments.ExperimentData
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: loadExperimentData, experimentDistance'
+  - python: raven_toolbox.experiments.FluxData
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: loadFluxData'
+  - python: raven_toolbox.experiments.INFEASIBLE_PENALTY
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.AmbiguousExpansion
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.CompositionError
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.LipidConfig
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: readLipidConfig, writeLipidConfig'
+  - python: raven_toolbox.lipids.read_config
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: readLipidConfig'
+  - python: raven_toolbox.lipids.read_profile
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: readLipidProfile'
+  - python: raven_toolbox.lipids.SlimerError
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.UnslimerError
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: unslimer'
+  - python: raven_toolbox.lipids.UnslimerProfile
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.validate_config
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.write_config
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: writeLipidConfig'
+  - python: raven_toolbox.lipids.write_profile
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.utils.MilpResult
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.utils.MilpSettings
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.utils.solve_milp
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: solveLP'
