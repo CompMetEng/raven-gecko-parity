@@ -38,7 +38,7 @@ end
 flatModel = build_model(model, adapter, inputs, inputs.control_sources, true);
 flatMask = ismember(flatModel.ec.rxns, cellstr(inputs.flat_mask));
 try
-    [~, tuned] = cmaesKcatTuning(flatModel, 'modelAdapter', params, 'evoData', data, ...
+    [~, tuned] = cmaesKcatTuning(flatModel, 'modelAdapter', params, 'experimentData', data, ...
         'tunableMask', flatMask, 'seed', double(inputs.seed), 'verbose', false);
     flat.raised = false;
     flat.rxns = reshape(sort(tuned.rxns), 1, []);
@@ -68,10 +68,8 @@ end
 
 
 function evoData = evo_data(inputs, fluxFileField, zeroFlux, adapter)
-evoData.fluxData = loadFluxData(inputs.(fluxFileField), adapter);
-evoData.fluxData.biomass = char(inputs.bio_rxn);
-evoData.maxGrate = loadFluxData(inputs.max_growth_file, adapter);
-evoData.maxGrate.biomass = char(inputs.bio_rxn);
+evoData.fluxData = loadFluxData(inputs.(fluxFileField));
+evoData.maxGrowth = loadFluxData(inputs.max_growth_file);
 evoData.zeroFlux = reshape(cellstr(zeroFlux), [], 1);
 if isempty(zeroFlux)
     evoData.zeroFlux = {};
@@ -101,7 +99,7 @@ for i = 1:numel(sourceRxns)
 end
 
 if withFormulas
-    % fillCarbonNum reads model.metFormulas, which ecTestGEM does not have; empty formulas give every exchange a carbon weight of 1.
+    % computeCarbonWeights reads model.metFormulas, which ecTestGEM does not have; empty formulas give every exchange a carbon weight of 1.
     ecModel.metFormulas = repmat({''}, numel(ecModel.mets), 1);
 end
 ecModel.c = double(strcmp(ecModel.rxns, char(inputs.bio_rxn)));
@@ -118,7 +116,7 @@ end
 ecModel = build_model(model, adapter, inputs, sources, withFormulas);
 screen = [];
 try
-    screen = screenKcatLeverage(ecModel, 'modelAdapter', params, 'evoData', data);
+    screen = screenKcatLeverage(ecModel, 'modelAdapter', params, 'experimentData', data);
 catch
     out = struct('raised', true);
     return

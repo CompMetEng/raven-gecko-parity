@@ -6,7 +6,7 @@ description: >-
   entities and the same yeast-GEM "no measurement" sentinel value.
 
 entries:
-  - saveDeltaGCSV
+  - saveDeltaG
 
 inputs:
   model: "{matlab_repo}/tutorials/data/models/smallYeast.yml"
@@ -28,7 +28,7 @@ inputs:
   met_ids: [MAL_m, AKG_m, GLC_c]
   rxn_ids: [PGI, HXK, ACO]
 
-# saveDeltaGCSV and save_delta_g_csv both write one row per entity, in
+# saveDeltaG and save_delta_g both write one row per entity, in
 # model order, verbatim from whatever the model already holds (RAVEN:
 # metDeltaG/rxnDeltaG; raven_toolbox: entity.notes['deltaG']) --- neither
 # interprets or filters a value on the way out, so MAL_m/PGI and AKG_m/HXK
@@ -39,11 +39,11 @@ inputs:
 # entity" directly: both must equal smallYeast's own met/reaction count,
 # not just the three ids this scenario happens to check by id afterward.
 #
-# NOT COMPARABLE, and not attempted: saveDeltaGCSV's verbose flag (prints
-# a confirmation/skip line per file; save_delta_g_csv has no equivalent
+# NOT COMPARABLE, and not attempted: saveDeltaG's verbose flag (prints
+# a confirmation/skip line per file; save_delta_g has no equivalent
 # option at all --- the read direction has the opposite asymmetry, where
-# load_delta_g_csv's verbose exists and loadDeltaGCSV's does not), and the
-# CSV-does-not-exist-yet / field-not-set-on-model case (saveDeltaGCSV
+# load_delta_g's verbose exists and loadDeltaG's does not), and the
+# CSV-does-not-exist-yet / field-not-set-on-model case (saveDeltaG
 # silently skips writing when the model has no metDeltaG/rxnDeltaG field
 # at all; not reachable here since both values dicts are non-empty).
 

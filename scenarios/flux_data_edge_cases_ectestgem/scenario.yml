@@ -7,7 +7,7 @@ description: >-
   invalid maxMinGrowth.
 
 entries:
-  - loadFluxData
+  - geckopy.load_flux_data
   - constrainFluxData
 
 inputs:

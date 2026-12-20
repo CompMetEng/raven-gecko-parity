@@ -9,7 +9,7 @@ entries:
   - constrainEnzConcs
   - calculateFfactor
   - setProtPoolSize
-  - loadFluxData
+  - geckopy.load_flux_data
   - constrainFluxData
   - flexibilizeEnzConcs
   - getConcControlCoeffs

@@ -6,7 +6,7 @@ description: >-
   constraints until a target growth rate is reachable.
 
 entries:
-  - loadFluxData
+  - geckopy.load_flux_data
   - constrainFluxData
   - flexibilizeEnzConcs
 

@@ -35,7 +35,7 @@ end
 % --------------------------------------------------------------------------- %
 
 function out = checkpoint_flux_data(model, adapter, fixAdapter, inputs)
-fluxData = loadFluxData('fluxDataFile', char(inputs.flux_data_path), 'modelAdapter', adapter);
+fluxData = loadFluxData(char(inputs.flux_data_path));
 
 out.parsed.conds = reshape(fluxData.conds, 1, []);
 % num2cell, not reshape alone: jsonencode collapses a 1x1 (single-condition) numeric

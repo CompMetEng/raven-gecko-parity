@@ -10,13 +10,14 @@ description: >-
 # tool is opened in the other. Both files are vendored under data/ and both sides load both,
 # so the comparison is between two readers of one file, not between two writers.
 #
-# The fixtures are the `written` checkpoint of ec_model_io_ectestgem, one per side, taken
-# from the same ecTestGEM ecModel (data/ecModel.python.yml from save_ec_model,
-# data/ecModel.matlab.yml from saveEcModel). Each side first writes the ecModel itself and
-# stops with an error when its own output no longer reproduces its own fixture, apart from
-# the metaData date line, so a change to a writer cannot leave the fixtures stale without
-# notice. Regenerate them with regenerate_fixtures.py from the two result files of
-# ec_model_io_ectestgem.
+# The fixtures are the files each writer produces for the ecTestGEM ecModel the scenario
+# builds (data/ecModel.python.yml from save_ec_model, data/ecModel.matlab.yml from
+# saveEcModel). Each side first writes the ecModel itself and stops with an error when its
+# own output no longer reproduces its own fixture, apart from the metaData date line, so a
+# change to a writer cannot leave the fixtures stale without notice. Regenerate them by
+# running the scenario once on each side with PARITY_REGENERATE_FIXTURES=1 in the
+# environment (`parity run ec_model_io_crossload_ectestgem --impl python`, then `--impl
+# matlab`); each side then overwrites its own fixture, which is to be reviewed and committed.
 #
 # R5 is an ec reaction without enzymes in the ecModel both sides write (source `standard`,
 # no `enzymes` entry in either file); each reader returns an empty coupling row for it and

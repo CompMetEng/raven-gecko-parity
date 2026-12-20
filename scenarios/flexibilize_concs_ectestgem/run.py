@@ -33,7 +33,7 @@ from geckopy import (
     make_ec_model,
     set_prot_pool_size,
 )
-from geckopy.databases.flux_data import load_flux_data
+from geckopy.databases import load_flux_data
 
 
 def _adapter(inputs: dict) -> ModelAdapter:

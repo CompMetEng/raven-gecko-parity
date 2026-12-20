@@ -2357,77 +2357,98 @@ entries:
       has no MATLAB counterpart by design.
   - matlab: applyFluxDataConstraints
     python: raven_toolbox.experiments.apply_flux_data_constraints
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: balanceChainAbundance
     python: raven_toolbox.lipids.balance_chain_abundance
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: chainBalance
     python: raven_toolbox.lipids.chain_balance
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: chainFractions
-    status: unreviewed
-    notes: 'no confident pairing; closest Python exports: classify_reactions'
+    status: subsumed
+    reason: Python has chain_fractions in raven_toolbox.lipids.composition, used by set_lipid_composition; it is not
+      exported from raven_toolbox.lipids.
   - matlab: computeCarbonWeights
     python: raven_toolbox.experiments.compute_carbon_weights
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: datasetMetrics
-    status: unreviewed
-    notes: 'no confident pairing; closest Python exports: dataset_rmse'
+    status: python-pending
+    notes: R2, mean relative error and fold error of a simulated data set against its measurements; raven_toolbox.experiments
+      has dataset_rmse but no counterpart.
   - matlab: datasetRmse
     python: raven_toolbox.experiments.dataset_rmse
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: experimentDistance
     python: raven_toolbox.experiments.experiment_distance
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: getGAM
     python: raven_toolbox.biomass.get_gam
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: loadExperimentData
     python: raven_toolbox.experiments.load_experiment_data
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: loadFluxData
     python: raven_toolbox.experiments.load_flux_data
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: readLipidConfig
-    status: unreviewed
-    notes: 'no confident pairing; closest Python exports: LipidConfig, read_config'
+    status: parity
+    python: raven_toolbox.lipids.read_config
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: readLipidProfile
-    status: unreviewed
-    notes: 'no confident pairing; closest Python exports: read_profile'
+    status: parity
+    python: raven_toolbox.lipids.read_profile
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: setLipidComposition
     python: raven_toolbox.lipids.set_lipid_composition
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: simulateConditions
     python: raven_toolbox.experiments.simulate_conditions
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: slimer
     python: raven_toolbox.lipids.slimer
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: unslimer
     python: raven_toolbox.lipids.unslimer
-    status: unreviewed
-    notes: auto-paired (exact name match); confirm the behaviour actually matches
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - matlab: writeLipidConfig
-    status: unreviewed
-    notes: 'no confident pairing; closest Python exports: write_config, LipidConfig'
+    status: parity
+    python: raven_toolbox.lipids.write_config
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
   - python: raven_toolbox.analysis.CRHMCInfo
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Result type of sample_crhmc, not a standalone entry point.
   - python: raven_toolbox.analysis.sample_crhmc
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: sampleCHRR, sampleACHR'
+    status: matlab-pending
+    notes: Python port of RAVEN's sampleCRHMC; the MATLAB function is on the unmerged RAVEN branch feat/crhmc-polytope.
   - python: raven_toolbox.annotation.find_met_smiles
     status: unreviewed
     notes: 'no confident pairing; closest MATLAB functions: findLeakMetabolite'
@@ -2444,86 +2465,77 @@ entries:
     status: unreviewed
     notes: no obvious MATLAB counterpart; decide whether one is needed
   - python: raven_toolbox.biomass.huber_loss
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Loss function of fit_gam and fit_maintenance, not a standalone entry point.
   - python: raven_toolbox.biomass.LinkedPseudoreaction
     status: unreviewed
     notes: no obvious MATLAB counterpart; decide whether one is needed
   - python: raven_toolbox.biomass.log_ratio
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Residual of fit_gam and fit_maintenance, not a standalone entry point.
   - python: raven_toolbox.biomass.MaintenanceConfig
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Settings type of fit_maintenance, not a standalone entry point.
   - python: raven_toolbox.biomass.MaintenanceFit
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Result type of fit_maintenance, not a standalone entry point.
   - python: raven_toolbox.biomass.min_uptake
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Uptake bound of the maintenance fit, not a standalone entry point.
   - python: raven_toolbox.biomass.ngam_from_maintenance_coefficient
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Conversion step of fit_maintenance, not a standalone entry point.
   - python: raven_toolbox.biomass.study_weights
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Study weights of fit_gam and fit_maintenance, not a standalone entry point.
   - python: raven_toolbox.biomass.uptake_grid
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Uptake grid of the maintenance fit, not a standalone entry point.
   - python: raven_toolbox.experiments.BIOMASS_CARBON_EQUIV
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Constant of the carbon weights, not an entry point.
   - python: raven_toolbox.experiments.ConditionSimResult
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Result type of simulate_conditions; MATLAB returns a struct array.
   - python: raven_toolbox.experiments.ExperimentData
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: loadExperimentData, experimentDistance'
+    status: internal
+    reason: Return type of load_experiment_data; MATLAB returns a struct.
   - python: raven_toolbox.experiments.FluxData
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: loadFluxData'
+    status: internal
+    reason: Return type of load_flux_data; MATLAB returns a struct.
   - python: raven_toolbox.experiments.INFEASIBLE_PENALTY
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Constant of the distance of an unsolved condition, not an entry point.
   - python: raven_toolbox.lipids.AmbiguousExpansion
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Error type of slimer; MATLAB raises an error with an identifier.
   - python: raven_toolbox.lipids.CompositionError
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Error type of set_lipid_composition; MATLAB raises an error with an identifier.
   - python: raven_toolbox.lipids.LipidConfig
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: readLipidConfig, writeLipidConfig'
-  - python: raven_toolbox.lipids.read_config
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: readLipidConfig'
-  - python: raven_toolbox.lipids.read_profile
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: readLipidProfile'
+    status: internal
+    reason: Return type of read_config; MATLAB returns a struct.
   - python: raven_toolbox.lipids.SlimerError
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Error type of slimer; MATLAB raises an error with an identifier.
   - python: raven_toolbox.lipids.UnslimerError
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: unslimer'
+    status: internal
+    reason: Error type of unslimer; MATLAB raises an error with an identifier.
   - python: raven_toolbox.lipids.UnslimerProfile
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Return type of read_profile; MATLAB returns a struct.
   - python: raven_toolbox.lipids.validate_config
     status: unreviewed
     notes: no obvious MATLAB counterpart; decide whether one is needed
-  - python: raven_toolbox.lipids.write_config
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: writeLipidConfig'
   - python: raven_toolbox.lipids.write_profile
     status: unreviewed
     notes: no obvious MATLAB counterpart; decide whether one is needed
   - python: raven_toolbox.utils.MilpResult
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Result type of solve_milp, not a standalone entry point.
   - python: raven_toolbox.utils.MilpSettings
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: internal
+    reason: Settings type of solve_milp, not a standalone entry point.
   - python: raven_toolbox.utils.solve_milp
     status: unreviewed
     notes: 'no confident pairing; closest MATLAB functions: solveLP'
