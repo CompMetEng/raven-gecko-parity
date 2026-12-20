@@ -1,7 +1,7 @@
 function results = save_delta_g_csv_smallyeast(ctx)
 % MATLAB side of the deltaG CSV writer scenario.
 %
-% saveDeltaGCSV and save_delta_g_csv both write one row per entity, in
+% saveDeltaG and save_delta_g both write one row per entity, in
 % model order, verbatim from whatever the model already holds --- neither
 % interprets or filters a value on the way out. See run.py and
 % scenario.yml.
@@ -19,7 +19,7 @@ rxnPath = [tempname() '.csv'];
 cleanupMet = onCleanup(@() delete_if_exists(metPath)); %#ok<NASGU>
 cleanupRxn = onCleanup(@() delete_if_exists(rxnPath)); %#ok<NASGU>
 
-saveDeltaGCSV(model, 'metCsv', metPath, 'rxnCsv', rxnPath);
+saveDeltaG(model, 'metFile', metPath, 'rxnFile', rxnPath);
 
 metTable = readtable(metPath);
 rxnTable = readtable(rxnPath);
@@ -56,12 +56,12 @@ end
 
 
 function out = read_row(T, entityId)
-idCol = T.Var1;
+idCol = T.id;
 if ~iscell(idCol)
     idCol = cellstr(idCol);
 end
 idx = find(strcmp(idCol, entityId), 1);
-out = struct('entity', entityId, 'value', json_safe(T.Var2(idx)));
+out = struct('entity', entityId, 'value', json_safe(T.deltaG(idx)));
 end
 
 

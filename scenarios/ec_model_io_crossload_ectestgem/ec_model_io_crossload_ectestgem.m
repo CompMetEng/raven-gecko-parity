@@ -29,9 +29,12 @@ ioAdapter.params.path = workdir;
 modelsDir = fullfile(workdir, 'models');
 
 saveEcModel(ecModel, 'own.yml', ioAdapter);
+if ~isempty(getenv('PARITY_REGENERATE_FIXTURES'))
+    copyfile(fullfile(modelsDir, 'own.yml'), fullfile(dataDir, 'ecModel.matlab.yml'));
+end
 if ~isequal(without_date(fullfile(modelsDir, 'own.yml')), ...
         without_date(fullfile(dataDir, 'ecModel.matlab.yml')))
-    error('saveEcModel no longer writes data/ecModel.matlab.yml; regenerate the fixtures with regenerate_fixtures.py');
+    error('saveEcModel no longer writes data/ecModel.matlab.yml; regenerate the fixtures with PARITY_REGENERATE_FIXTURES=1 (see scenario.yml)');
 end
 
 copyfile(fullfile(dataDir, 'ecModel.python.yml'), fullfile(modelsDir, 'from_python.yml'));
@@ -46,7 +49,9 @@ end
 function lines = without_date(path)
 text = strrep(fileread(path), sprintf('\r\n'), sprintf('\n'));
 lines = strsplit(text, sprintf('\n'), 'CollapseDelimiters', false);
-lines = lines(~startsWith(lines, '  - date:'));
+% The date and the generator (the release of the writer; develop has no version.txt) vary with the
+% checkout, not with what the writer produces.
+lines = lines(~startsWith(lines, {'  - date:', '  - generator:'}));
 end
 
 
