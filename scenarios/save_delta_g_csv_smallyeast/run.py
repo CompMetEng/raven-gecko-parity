@@ -1,6 +1,6 @@
 """Python side of the deltaG CSV writer scenario.
 
-save_delta_g_csv and saveDeltaGCSV both write one row per entity, in model
+save_delta_g and saveDeltaG both write one row per entity, in model
 order, verbatim from whatever the model already holds --- neither
 interprets or filters a value on the way out. This scenario stamps three
 metabolites and three reactions (an ordinary value, yeast-GEM's own
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from raven_toolbox.annotation import save_delta_g_csv
+from raven_toolbox.annotation import save_delta_g
 from raven_toolbox.io import read_yaml_model
 
 
@@ -30,8 +30,8 @@ def run(ctx):
     met_csv = Path(tempfile.mktemp(suffix=".csv"))
     rxn_csv = Path(tempfile.mktemp(suffix=".csv"))
     try:
-        save_delta_g_csv(model.metabolites, met_csv)
-        save_delta_g_csv(model.reactions, rxn_csv)
+        save_delta_g(model.metabolites, met_csv)
+        save_delta_g(model.reactions, rxn_csv)
 
         met_df = pd.read_csv(met_csv)
         rxn_df = pd.read_csv(rxn_csv)
@@ -54,7 +54,7 @@ def _stamp(entities, values):
 
 
 def _read_row(df, entity_id):
-    matches = df.loc[df["Var1"] == entity_id, "Var2"]
+    matches = df.loc[df["id"] == entity_id, "deltaG"]
     if matches.empty:
         raise AssertionError(f"{entity_id} missing from the written CSV")
     value = float(matches.iloc[0])

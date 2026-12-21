@@ -6,6 +6,7 @@ the files are fixtures and how they are kept current. ``model.ec.concs`` is left
 summary for the reason given in ec_model_io_ectestgem.
 """
 
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -174,7 +175,9 @@ def _load(path: Path) -> dict:
 
 def _without_date(path: Path) -> list[str]:
     lines = path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")
-    return [line for line in lines if not line.startswith(_DATE_PREFIX)]
+    # The date and the generator (which carries the release of the writer; develop has no
+    # version.txt) vary with the checkout, not with what the writer produces.
+    return [line for line in lines if not line.startswith((_DATE_PREFIX, "  - generator:"))]
 
 
 def run(ctx):
@@ -187,10 +190,12 @@ def run(ctx):
     with tempfile.TemporaryDirectory(prefix="parity_ecmodel_cross_") as workdir:
         own = Path(workdir) / "ecModel.yml"
         save_ec_model(ec_model, own)
+        if os.environ.get("PARITY_REGENERATE_FIXTURES"):
+            shutil.copyfile(own, data / "ecModel.python.yml")
         if _without_date(own) != _without_date(data / "ecModel.python.yml"):
             raise RuntimeError(
                 "save_ec_model no longer writes data/ecModel.python.yml; regenerate the fixtures "
-                "with regenerate_fixtures.py"
+                "with PARITY_REGENERATE_FIXTURES=1 (see scenario.yml)"
             )
         # A copy in a scratch folder, so that a loader that wants to write next to its file
         # cannot touch the vendored fixtures.

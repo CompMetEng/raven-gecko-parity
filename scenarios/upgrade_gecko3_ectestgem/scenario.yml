@@ -25,6 +25,8 @@ description: >-
 #   * projects.no_toml: upgradeGECKOproject converts an adapter class; upgrade_project lists the
 #     adapter 'by hand' and skips the custom kcats and predictions even when the ecModel is given
 #     (its note then asks for the ecModel).
+#     upgradeGECKOproject also lists a fourth step, 'project_format = 4 in model_adapter.toml', which
+#     upgrade_project does not list, so the rows are 4 against 3.
 # Cases that agree: kcatsFromDLKcat and kcats_from_dlkcat drop the rows of a stored DLKcat output
 # whose substrates are not in the model, the in-memory upgrade of a reverse model and of a forward model with a
 # negative lower bound, a second upgrade call, project dry runs, applying the upgrade twice, the

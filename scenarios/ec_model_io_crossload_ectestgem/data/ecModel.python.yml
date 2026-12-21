@@ -2,10 +2,10 @@
 - metaData: !!omap
   - id: testModel
   - name: testModel
-  - date: "2026-11-01"
+  - date: "2026-12-20"
   - description: Enzyme-constrained model of testModel
   - gecko_format: "4"
-  - generator: geckopy 4.0.0b1
+  - generator: geckopy 4.0.0b3
 - metabolites:
   - !!omap
     - id: e1e

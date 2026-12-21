@@ -7,7 +7,7 @@ description: >-
   currently store as a literal number by default.
 
 entries:
-  - loadDeltaGCSV
+  - loadDeltaG
 
 inputs:
   model: "{matlab_repo}/tutorials/data/models/smallYeast.yml"
@@ -33,29 +33,29 @@ inputs:
   met_ids: [MAL_m, AKG_m, GLC_c]
   rxn_ids: [PGI, HXK, ACO]
 
-# loadDeltaGCSV and load_delta_g_csv agree on the ordinary case: MAL_m and
+# loadDeltaG and load_delta_g agree on the ordinary case: MAL_m and
 # PGI come back with their CSV value on both sides, GLC_c and ACO come back
 # with no value on both sides (RAVEN: metDeltaG/rxnDeltaG pre-initialised to
 # NaN and never touched for an id the CSV doesn't mention; raven_toolbox:
-# entity.notes has no 'deltaG' key to begin with and load_delta_g_csv never
+# entity.notes has no 'deltaG' key to begin with and load_delta_g never
 # sets one). Both are reported here as NaN --- the harness's own
 # canonicalisation turns a NaN float into the string "NaN" on either side,
 # so "no value" compares equal without this scenario needing a separate
 # has-value flag.
 #
 # AKG_m and HXK carry yeast-GEM's own "no measurement" sentinel (10000000.0
-# --- named directly in load_delta_g_csv's own docstring, which cites
+# --- named directly in load_delta_g's own docstring, which cites
 # yeast-GEM's checkrxnDirection.m gating on this exact value). Both sides
 # currently store it exactly as written by default, rather than treating it
 # as absent, so AKG_m/HXK come back as the literal number 10000000.0 on
 # both sides --- indistinguishable from a real (if implausible)
 # measurement. This was a real divergence at one point: RAVEN's old
 # deltaGCSV (removed by RAVEN#719, which split it into
-# loadDeltaGCSV/saveDeltaGCSV) took an opt-in missingValue argument that
-# filtered the sentinel by default, while load_delta_g_csv's own
-# missing_value argument defaults to None (raven-toolbox#102). loadDeltaGCSV
+# loadDeltaG/saveDeltaG) took an opt-in missingValue argument that
+# filtered the sentinel by default, while load_delta_g's own
+# missing_value argument defaults to None (raven-toolbox#102). loadDeltaG
 # has no such argument at all: every matched value is stored literally,
-# unconditionally. load_delta_g_csv still carries missing_value as an
+# unconditionally. load_delta_g still carries missing_value as an
 # opt-in for callers who want the old filtering behaviour
 # (raven-toolbox#119, open, proposes removing it outright to match), but
 # this scenario never passes it, so the two current defaults ---
@@ -69,7 +69,7 @@ inputs:
 # a plain float (or NaN) before comparison here, so that representational
 # difference never shows up as one.
 #
-# NOT ATTEMPTED: saveDeltaGCSV / save_delta_g_csv (the write half; see
+# NOT ATTEMPTED: saveDeltaG / save_delta_g (the write half; see
 # save_delta_g_csv_smallyeast for that side), and verbose output on either
 # side, which is prose, not a fact.
 

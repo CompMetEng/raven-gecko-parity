@@ -1,7 +1,7 @@
 function results = delta_g_csv_smallyeast(ctx)
 % MATLAB side of the deltaG CSV loader scenario.
 %
-% loadDeltaGCSV and load_delta_g_csv agree on both the ordinary case ---
+% loadDeltaG and load_delta_g agree on both the ordinary case ---
 % match by id, leave anything the CSV doesn't mention untouched --- and,
 % by their current defaults, on yeast-GEM's own "no measurement" sentinel
 % value (10000000.0): both store every matched CSV value exactly as
@@ -11,7 +11,7 @@ function results = delta_g_csv_smallyeast(ctx)
 inputs = ctx.inputs;
 model = readYAMLmodel(inputs.model);
 
-model = loadDeltaGCSV(model, 'metCsv', char(inputs.met_csv), 'rxnCsv', char(inputs.rxn_csv));
+model = loadDeltaG(model, 'metFile', char(inputs.met_csv), 'rxnFile', char(inputs.rxn_csv));
 
 metIds = as_cellstr(inputs.met_ids);
 metRecords = cell(1, numel(metIds));

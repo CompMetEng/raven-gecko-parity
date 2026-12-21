@@ -495,36 +495,36 @@ entries:
       for a function that stays supported rather than being scheduled for removal: getINITModel and runINIT
       (tINIT/getINITModel.m, tINIT/runINIT.m) point callers at ftINIT. Session-scoped MATLAB warning state; no
       Python counterpart to point at, since raven_toolbox never had a separate tINIT-vs-ftINIT split.'
-  - matlab: loadDeltaGCSV
-    python: raven_toolbox.annotation.load_delta_g_csv
+  - matlab: loadDeltaG
+    python: raven_toolbox.annotation.load_delta_g
     status: parity
     scenarios:
       - delta_g_csv_smallyeast
-    notes: 'Split from deltaGCSV (RAVEN#719), one function per direction, matching load_delta_g_csv /
-      save_delta_g_csv one-for-one instead of a single function bundling both behind a direction string. Both
+    notes: 'Split from deltaGCSV (RAVEN#719), one function per direction, matching load_delta_g /
+      save_delta_g one-for-one instead of a single function bundling both behind a direction string. Both
       match a CSV row to a model id and stamp its value; a CSV row whose id is not in the model, or a model id
       the CSV does not mention, is silently left alone on both sides. Both currently store yeast-GEM''s "no
-      measurement" sentinel, 10000000.0 (named in load_delta_g_csv''s own docstring, which cites yeast-GEM''s
+      measurement" sentinel, 10000000.0 (named in load_delta_g''s own docstring, which cites yeast-GEM''s
       checkrxnDirection.m as gating on this exact value, true for 777 of yeast-GEM''s 4102 reaction rows),
-      exactly as written rather than treating it as absent: RAVEN#719 dropped loadDeltaGCSV''s
-      sentinel-filtering argument entirely, and load_delta_g_csv''s own missing_value opt-in already defaults
+      exactly as written rather than treating it as absent: RAVEN#719 dropped loadDeltaG''s
+      sentinel-filtering argument entirely, and load_delta_g''s own missing_value opt-in already defaults
       to None (raven-toolbox#102, merged before RAVEN#719) --- raven-toolbox#119 (open) proposes removing that
       opt-in outright to match, but the two current defaults already agree without it. NOT COMPARABLE, and not
       itself compared: where the value ends up stored --- RAVEN keeps metDeltaG/rxnDeltaG as numeric array
       fields on the model struct; raven_toolbox stores the same fact as a string on each entity''s own
       notes[''deltaG''] (cobra has no per-entity numeric side-table to put it in). Both are normalised to a
       plain float (or NaN) before comparison, so that representational difference never shows up as one.'
-  - matlab: saveDeltaGCSV
-    python: raven_toolbox.annotation.save_delta_g_csv
+  - matlab: saveDeltaG
+    python: raven_toolbox.annotation.save_delta_g
     status: parity
     scenarios:
       - save_delta_g_csv_smallyeast
-    notes: 'The write half of the loadDeltaGCSV/saveDeltaGCSV split (RAVEN#719). Both write one row per entity,
+    notes: 'The write half of the loadDeltaG/saveDeltaG split (RAVEN#719). Both write one row per entity,
       in model order, verbatim from whatever the model already holds --- neither interprets or filters a value
       on the way out, so a stamped sentinel round-trips literally and an unstamped entity is written as NaN
-      rather than omitted, on both sides. NOT COMPARABLE: verbose output (saveDeltaGCSV''s verbose flag prints a
-      confirmation/skip line per file; save_delta_g_csv has no equivalent option at all --- the read direction
-      has the opposite asymmetry, where load_delta_g_csv''s verbose exists and loadDeltaGCSV''s does not).'
+      rather than omitted, on both sides. NOT COMPARABLE: verbose output (saveDeltaG''s verbose flag prints a
+      confirmation/skip line per file; save_delta_g has no equivalent option at all --- the read direction
+      has the opposite asymmetry, where load_delta_g''s verbose exists and loadDeltaG''s does not).'
   - matlab: diffModels
     python: raven_toolbox.comparison.diff_models
     status: parity
@@ -1644,8 +1644,11 @@ entries:
       vs. Python''s add_metabolites delta, cobra''s sparse dict already excluding zero-coefficient entries). NGAM
       handling matches: both fix the bounds of the reaction to (value, value) when the id and the value are given,
       leave them when only the id is given (the id must exist in the model) and raise when a value comes without an
-      id; an empty id counts as not given. A missing biomassRxn errors explicitly on both sides. Only difference is calling
-      convention (Python''s extra arguments are keyword-only).'
+      id; an empty id counts as not given. A missing biomassRxn errors explicitly on both sides. With keepOffsetsOf /
+      keep_offsets_of the coefficient of the metabolite of that name becomes the value and the other cofactors shift by
+      the same amount in the direction of their sign, so a proton offset stays; the name must be one of the cofactor
+      names and name exactly one metabolite of the biomass reaction, and both sides raise before changing the model.
+      Only difference is calling convention (Python''s extra arguments are keyword-only).'
   - matlab: setParam
     python: raven_toolbox.manipulation.set_variance_bounds
     status: parity
@@ -2355,3 +2358,190 @@ entries:
     status: python-only
     reason: Result type. RAVEN returns several parallel outputs; raven-toolbox returns one dataclass, so this
       has no MATLAB counterpart by design.
+  - matlab: loadFluxData
+    python: raven_toolbox.experiments.load_flux_data
+    status: parity
+    notes: >-
+      Both read a fluxData.tsv (condition, Ptot, grRate, one column per exchange as `<metabolite> (<reaction id>)`, optional weight and source) and raise for a missing file, an empty file, a header with fewer than three columns, a ragged row and a file without exchange columns; an exchange column header without the form `<metabolite> (<reaction id>)` is used as both the metabolite name and the reaction id, with a warning (loadFluxData:headerForm in MATLAB, a logged warning in Python). MATLAB returns a struct with the fields conds, Ptot, grRate, exchFluxes, exchMets, exchRxnIDs, weight and source, Python a FluxData with the same content.
+  - matlab: loadExperimentData
+    python: raven_toolbox.experiments.load_experiment_data
+    status: parity
+    notes: >-
+      Both read fluxData.tsv, maxGrowth.tsv and zeroFlux.tsv from a folder; a missing file gives an empty value, not an error. MATLAB returns a struct with the fields fluxData, maxGrowth and zeroFlux, Python an ExperimentData with flux_data, max_growth and zero_flux.
+  - matlab: simulateConditions
+    python: raven_toolbox.experiments.simulate_conditions
+    status: parity
+    notes: >-
+      Both block every condition exchange, open the carbon source of the row (fixed at the measured uptake, or at -1000 for max-growth data), apply the optional anaerobic and protein-content functions and solve with the optional solver function. A condition counts as feasible only when the solve is optimal. A condition with weight 0 is not simulated (skipped = true, feasible = false). Both raise before any solve when the biomass reaction, an exchange reaction of the data or a reaction of the zero-flux list is not in the model. Both solve with the objective of the model, which has to be the maximisation of the growth. MATLAB returns a struct array, Python a list of ConditionSimResult.
+  - matlab: computeCarbonWeights
+    python: raven_toolbox.experiments.compute_carbon_weights
+    status: parity
+    notes: >-
+      Biomass gets 41, every other reaction the carbon count of its single exchanged metabolite, and a count of 0, a missing formula or a formula that cannot be read gets 1. Both read element symbols with an integer or decimal count, ignore a charge sign and a `*` between parts, and cannot read parentheses, an empty formula or an unknown element (the same list of formulas is tested on both sides). MATLAB returns a containers.Map, Python a dict.
+  - matlab: datasetRmse
+    python: raven_toolbox.experiments.dataset_rmse
+    status: parity
+    notes: Carbon-weighted RMSE of the simulated conditions of one dataset against its measurements, with the infeasibility penalty 99. Neither takes the biomass reaction, the growth rate comes from the simulation. A condition with weight 0 has NaN and is left out of the mean; a dataset with only weight 0 gives NaN.
+  - matlab: experimentDistance
+    python: raven_toolbox.experiments.experiment_distance
+    status: parity
+    notes: Combines the RMSE of the flux data and of the max-growth data, weighted by the max-growth weight. Neither takes the biomass reaction. A dataset in which every weight is 0 is left out of the combination, and the distance is NaN when nothing is left.
+  - matlab: applyFluxDataConstraints
+    python: raven_toolbox.experiments.apply_flux_data_constraints
+    status: parity
+    notes: >-
+      Both take the biomass reaction and the carbon source as arguments and set the exchange bounds of one condition in the loose mode or as a percentage band. The condition is counted from 1 in MATLAB and from 0 in Python.
+  - python: raven_toolbox.experiments.FluxData
+    status: python-only
+    reason: Result type of load_flux_data. MATLAB returns a struct with the same content.
+  - python: raven_toolbox.experiments.ExperimentData
+    status: python-only
+    reason: Result type of load_experiment_data. MATLAB returns a struct with the same content.
+  - python: raven_toolbox.experiments.ConditionSimResult
+    status: python-only
+    reason: Result type of simulate_conditions. MATLAB returns a struct array with the same content.
+  - python: raven_toolbox.experiments.BIOMASS_CARBON_EQUIV
+    status: internal
+    reason: Constant of compute_carbon_weights (computeCarbonWeights uses the same value).
+  - python: raven_toolbox.experiments.INFEASIBLE_PENALTY
+    status: internal
+    reason: Constant of dataset_rmse (datasetRmse uses the same value).
+  - python: raven_toolbox.annotation.find_met_smiles
+    status: python-only
+    reason: The MATLAB function is GECKO's findMetSmiles (ledgers/gecko.yml); RAVEN has none. It takes skip_prefixes (none by default), and a failed request (network error, a status other than 400 and 404) is not written to the cache file. GECKO's findMetSmiles does the same.
+  - python: raven_toolbox.annotation.met_smiles
+    status: internal
+    reason: Helper of find_met_smiles that reads the SMILES of a metabolite whatever shape its annotation has.
+  - matlab: getGAM
+    python: raven_toolbox.biomass.get_gam
+    status: parity
+    scenarios:
+      - set_gam_toy
+    notes: 'Both return the size of the ATP coefficient of the biomass reaction and raise when the reaction is not in the model or has no, or more than one, metabolite of that name. The name defaults to ATP (atpMetName / atp_met_name). Python''s biomass reaction is a keyword, MATLAB''s a positional argument.'
+  - python: raven_toolbox.biomass.fit_maintenance
+    status: unreviewed
+    reason: Fits NGAM and GAM from chemostat and retentostat data (yeast-GEM draft PR 433). Not yet decided whether RAVEN gets a MATLAB version.
+  - python: raven_toolbox.biomass.fit_gam
+    status: internal
+    reason: Step of fit_maintenance, also usable alone.
+  - python: raven_toolbox.biomass.bootstrap_gam
+    status: internal
+    reason: Step of fit_maintenance, also usable alone.
+  - python: raven_toolbox.biomass.uptake_grid
+    status: internal
+    reason: Step of fit_maintenance.
+  - python: raven_toolbox.biomass.min_uptake
+    status: internal
+    reason: Step of fit_maintenance.
+  - python: raven_toolbox.biomass.ngam_from_maintenance_coefficient
+    status: internal
+    reason: Step of fit_maintenance.
+  - python: raven_toolbox.biomass.study_weights
+    status: internal
+    reason: Step of fit_maintenance.
+  - python: raven_toolbox.biomass.huber_loss
+    status: internal
+    reason: Step of fit_maintenance.
+  - python: raven_toolbox.biomass.log_ratio
+    status: internal
+    reason: Step of fit_maintenance.
+  - python: raven_toolbox.biomass.MaintenanceConfig
+    status: internal
+    reason: Settings type of fit_maintenance (reaction ids and metabolite names).
+  - python: raven_toolbox.biomass.MaintenanceFit
+    status: internal
+    reason: Result type of fit_maintenance.
+  - matlab: balanceChainAbundance
+    python: raven_toolbox.lipids.balance_chain_abundance
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - matlab: chainBalance
+    python: raven_toolbox.lipids.chain_balance
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - matlab: chainFractions
+    status: subsumed
+    reason: Python has chain_fractions in raven_toolbox.lipids.composition, used by set_lipid_composition; it is not
+      exported from raven_toolbox.lipids.
+  - matlab: datasetMetrics
+    status: python-pending
+    notes: R2, mean relative error and fold error of a simulated data set against its measurements; raven_toolbox.experiments
+      has dataset_rmse but no counterpart.
+  - matlab: readLipidConfig
+    status: parity
+    python: raven_toolbox.lipids.read_config
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - matlab: readLipidProfile
+    status: parity
+    python: raven_toolbox.lipids.read_profile
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - matlab: setLipidComposition
+    python: raven_toolbox.lipids.set_lipid_composition
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - matlab: slimer
+    python: raven_toolbox.lipids.slimer
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - matlab: unslimer
+    python: raven_toolbox.lipids.unslimer
+    status: parity
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - matlab: writeLipidConfig
+    status: parity
+    python: raven_toolbox.lipids.write_config
+    notes: Documented counterpart (the MATLAB header names it, or the Python port follows it); no scenario compares
+      the two yet.
+  - python: raven_toolbox.analysis.CRHMCInfo
+    status: internal
+    reason: Result type of sample_crhmc, not a standalone entry point.
+  - matlab: sampleCRHMC
+    python: raven_toolbox.analysis.sample_crhmc
+    status: parity
+    notes: Documented counterpart; no scenario compares the two yet.
+  - python: raven_toolbox.biomass.LinkedPseudoreaction
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.AmbiguousExpansion
+    status: internal
+    reason: Error type of slimer; MATLAB raises an error with an identifier.
+  - python: raven_toolbox.lipids.CompositionError
+    status: internal
+    reason: Error type of set_lipid_composition; MATLAB raises an error with an identifier.
+  - python: raven_toolbox.lipids.LipidConfig
+    status: internal
+    reason: Return type of read_config; MATLAB returns a struct.
+  - python: raven_toolbox.lipids.SlimerError
+    status: internal
+    reason: Error type of slimer; MATLAB raises an error with an identifier.
+  - python: raven_toolbox.lipids.UnslimerError
+    status: internal
+    reason: Error type of unslimer; MATLAB raises an error with an identifier.
+  - python: raven_toolbox.lipids.UnslimerProfile
+    status: internal
+    reason: Return type of read_profile; MATLAB returns a struct.
+  - python: raven_toolbox.lipids.validate_config
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.lipids.write_profile
+    status: unreviewed
+    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - python: raven_toolbox.utils.MilpResult
+    status: internal
+    reason: Result type of solve_milp, not a standalone entry point.
+  - python: raven_toolbox.utils.MilpSettings
+    status: internal
+    reason: Settings type of solve_milp, not a standalone entry point.
+  - python: raven_toolbox.utils.solve_milp
+    status: unreviewed
+    notes: 'no confident pairing; closest MATLAB functions: solveLP'
+  - matlab: selectCRHMCDraws
+    status: subsumed
+    reason: Python has select_crhmc_draws in raven_toolbox.analysis.crhmc, used by sample_crhmc; it is not exported from raven_toolbox.analysis.
