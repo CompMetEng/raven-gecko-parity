@@ -276,11 +276,11 @@ A whole-model diff on top of an unchecked base reports many differences with one
 ## The GECKO nightly
 
 `nightly.yml` runs both pairs as two entries in one matrix, one at a time rather
-than in parallel: both entries commit `nightly/` back to this repo, and a concurrent push
-from the other entry would race it, which running sequentially avoids without needing retry
-logic. Each writes its own state and report (`nightly/state.json` / `nightly/report.md` for
-raven, unchanged; `nightly/gecko-state.json` / `nightly/gecko-report.md` for gecko), so
-neither entry's history overwrites the other's.
+than in parallel: both entries push to the branch `nightly-results`, and a concurrent push
+from the other entry would race it. Each writes its own state and report (`state.json` and
+`report.md` for raven, `gecko-state.json` and `gecko-report.md` for gecko). The gecko entry
+runs when GECKO, geckopy, RAVEN or raven-toolbox has moved since the revisions in its state
+file, because the gecko scenarios run on all four.
 
 **A gecko run is a four-repo job.** geckopy depends on raven-toolbox (`git+...@develop`, not yet
 on PyPI), and GECKO depends on RAVEN on the MATLAB side. Installing geckopy from its own

@@ -54,9 +54,9 @@ def result(workspace: Path, impl: str, value) -> None:
 
 def run(workspace: Path, *extra: str) -> tuple[int, str]:
     code = nightly_report.main(
-        ["--pair", "demo", "--state", "nightly/state.json", "--report", "nightly/report.md", *extra]
+        ["--pair", "demo", "--state", "published/state.json", "--report", "published/report.md", *extra]
     )
-    return code, (workspace / "nightly" / "report.md").read_text(encoding="utf-8")
+    return code, (workspace / "published" / "report.md").read_text(encoding="utf-8")
 
 
 def test_agreement_is_reported_and_exits_clean(workspace: Path):
@@ -89,7 +89,7 @@ def test_state_records_the_revisions_the_next_run_compares_against(workspace: Pa
     result(workspace, "matlab", 1.0)
     run(workspace, "--sha", "demo.matlab=abc", "--sha", "demo.python=def")
 
-    state = json.loads((workspace / "nightly" / "state.json").read_text(encoding="utf-8"))
+    state = json.loads((workspace / "published" / "state.json").read_text(encoding="utf-8"))
     assert state["revisions"] == {"demo.matlab": "abc", "demo.python": "def"}
     assert state["verdicts"] == {"demo_scenario": "MATCH"}
 
@@ -100,3 +100,65 @@ def test_the_report_names_the_branch_as_well_as_the_sha(workspace: Path):
     result(workspace, "matlab", 1.0)
     _, report = run(workspace, "--sha", "demo.matlab=0123456789abcdef")
     assert "org/DEMO @ `develop3` &mdash; `0123456789ab`" in report
+
+
+def test_a_documented_difference_is_a_match_that_the_report_names(workspace: Path):
+    spec = workspace / "scenarios" / "demo_scenario" / "scenario.yml"
+    spec.write_text(
+        spec.read_text(encoding="utf-8")
+        + "known_differences:\n- {path: results.x, python: 1.0, matlab: 2.0, why: intended}\n",
+        encoding="utf-8",
+    )
+    result(workspace, "python", 1.0)
+    result(workspace, "matlab", 2.0)
+    code, report = run(workspace)
+    assert code == 0
+    assert "| `demo_scenario` | MATCH | 1 documented difference(s) |" in report
+
+    result(workspace, "matlab", 3.0)
+    code, report = run(workspace)
+    assert code == 1
+    assert "| `demo_scenario` | DIFFER |" in report
+
+
+def test_the_state_keeps_the_last_run_in_which_everything_matched(workspace: Path):
+    def state() -> dict:
+        return json.loads((workspace / "published" / "state.json").read_text(encoding="utf-8"))
+
+    result(workspace, "python", 1.0)
+    result(workspace, "matlab", 1.0)
+    run(workspace, "--stamp", "2026-01-01", "--sha", "demo.matlab=abc", "--run-url", "url1")
+    result(workspace, "matlab", 2.0)
+    run(workspace, "--stamp", "2026-01-02", "--sha", "demo.matlab=def", "--run-url", "url2")
+
+    assert state()["last_pass"] == {"date": "2026-01-01", "revisions": {"demo.matlab": "abc"}}
+    assert state()["run"] == "url2"
+
+
+def test_a_run_of_one_scenario_reports_only_that_one(workspace: Path):
+    other = workspace / "scenarios" / "other_scenario"
+    other.mkdir()
+    (other / "scenario.yml").write_text("id: other_scenario\npair: demo\n", encoding="utf-8")
+    result(workspace, "python", 1.0)
+    result(workspace, "matlab", 1.0)
+
+    assert run(workspace)[0] == 1
+    code, report = run(workspace, "--scenario", "demo_scenario")
+    assert code == 0
+    assert "other_scenario" not in report
+
+
+def test_an_unknown_scenario_is_not_a_pass(workspace: Path):
+    assert run(workspace, "--scenario", "typing_error")[0] == 1
+
+
+def test_ledger_errors_are_listed_and_do_not_fail_the_run(workspace: Path, monkeypatch):
+    from types import SimpleNamespace
+
+    finding = SimpleNamespace(kind="uncovered", subject="newFunction", message="has no ledger entry")
+    monkeypatch.setattr(nightly_report, "run_check", lambda pair: SimpleNamespace(errors=[finding]))
+    result(workspace, "python", 1.0)
+    result(workspace, "matlab", 1.0)
+    code, report = run(workspace, "--ledger")
+    assert code == 0
+    assert "- uncovered: `newFunction`: has no ledger entry" in report

@@ -1,6 +1,6 @@
 # Behavioural parity for RAVEN and raven-toolbox
 
-The RAVEN ledger (`ledgers/raven.yml`) has 314 rows, of which 94 are marked `parity`: both sides implement the function and are intended to behave the same. Matching names prove nothing, as the README says, so a scenario runs both sides on the same input and compares the results. The repository holds 88 raven-pair scenarios (138 scenario folders in total, 50 of them for the gecko pair), and 85 of the 94 `parity` rows list at least one scenario. In the nightly report of 2026-11-04, 87 of the 88 scenarios match. The one that differs is `edge_model_toy`, in two details of the written YAML: whether a duplicated name is written, and the order of two genes. This document describes what exists, how it runs and what is still open. The gecko pair is described in [gecko-behaviour-parity-plan.md](gecko-behaviour-parity-plan.md).
+The RAVEN ledger (`ledgers/raven.yml`) has 314 rows, of which 94 are marked `parity`: both sides implement the function and are intended to behave the same. Matching names prove nothing, as the README says, so a scenario runs both sides on the same input and compares the results. The repository holds 88 raven-pair scenarios (138 scenario folders in total, 50 of them for the gecko pair), and 85 of the 94 `parity` rows list at least one scenario. `edge_model_toy` has one documented difference: raven-toolbox writes a model with two metabolites of one name in one compartment, and RAVEN refuses it. This document describes what exists, how it runs and what is still open. The gecko pair is described in [gecko-behaviour-parity-plan.md](gecko-behaviour-parity-plan.md).
 
 ## Scenarios by area
 
@@ -43,19 +43,21 @@ The full list is the folder `scenarios/`, and the rows that each scenario covers
 **Remaining.**
 - `predictLocalization` and `predict_localization` differ by design: RAVEN places reactions by a random search, and Python solves a MILP. The ledger row says so, and no scenario covers it.
 - `contractModel`: the two sides read the reversibility of a reaction from different places (`lb<0<ub` in Python, the `rev` field in RAVEN). `contract_model_toy` matches.
-- `edge_model_toy` differs in the two YAML details named above.
+- `edge_model_toy` differs in the detail named above, which its `scenario.yml` lists under `known_differences`.
 
 ## How it runs
 
 ### Nightly
 
 `.github/workflows/nightly.yml` runs at 05:00 daily as a matrix over the pairs `raven` and `gecko`, one at a time.
-1. **It skips when nothing moved.** `nightly/state.json` (for the gecko pair `nightly/gecko-state.json`) holds the revisions of the last comparison. The job resolves the tracked branches with `git ls-remote` and stops when the pair is unchanged. `workflow_dispatch` takes a `force` input and a `scenario` input.
+1. **It runs the raven pair every night.** The gecko pair is skipped when none of the four repositories moved since the revisions in `gecko-state.json`. `workflow_dispatch` takes a `force` input for the gecko pair and a `scenario` input; a run of one scenario publishes nothing.
 2. **It uses the branches that `parity.toml` names.** `parity refs` reads them. All four repositories default to `main` on GitHub, and `parity.toml` tracks `develop` in all four. The raven entry checks out RAVEN and raven-toolbox. The gecko entry checks out all four, because geckopy installs raven-toolbox from git.
-3. **It writes a report.** `nightly/report.md` (gecko: `nightly/gecko-report.md`) is regenerated and committed each time the comparison runs, so drift has a history.
+3. **It publishes a report.** `report.md` (gecko: `gecko-report.md`) is written to the branch `nightly-results` each time the comparison runs, so drift has a history. `develop` accepts changes only through pull requests, so the reports are not on it. The raven report also lists the errors of `parity check`, which do not fail the run. A run on another branch publishes on `nightly-results-<branch>`.
 4. **It separates a crash from agreement.** A scenario without a result file is recorded as `ERROR`, never as a match, and the job fails. One failing scenario does not stop the others.
 5. **It provides a Gurobi licence.** The licence comes from the organisation secret `GUROBI_EDUARD` (a licence file) or from the three fields `GUROBI_WLSACCESSID`, `GUROBI_WLSSECRET` and `GUROBI_LICENSEID`. When neither is configured, the job says so and the solver-free scenarios still run. Only a WLS licence works on a hosted runner.
-6. **It runs the Python side on several Python versions.** A `python-versions` job runs Python 3.11, 3.13, 3.14 and 3.15 against the MATLAB results of the compare job.
+6. **It runs the Python side of the gecko pair on several Python versions.** A `python-versions` job runs Python 3.11, 3.13, 3.14 and 3.15 against the MATLAB results of the compare job. The raven pair has no such job, because its scenarios read files of the RAVEN checkout; raven-toolbox runs its own tests on every supported version.
+7. **It downloads the binaries of RAVEN.** `downloadRavenBinaries` provides libSBML and the solver interfaces before the first scenario.
+8. **It keeps one issue.** While the raven pair fails, one issue with the label `raven` names the failing scenarios, the revisions and the date of the last full match. The workflow updates it after each run on `develop` and closes it when every scenario matches (`scripts/nightly_issue.py`).
 
 MATLAB comes from `matlab-actions/setup-matlab` (R2024b). A weekly job, `.github/workflows/gecko-genome-scale.yml` (Sundays 06:00), runs the genome-scale scenario `ec_model_full_yeastgem` of the gecko pair.
 
@@ -80,6 +82,6 @@ parity compare results/python/<scenario>.json results/matlab/<scenario>.json --s
 
 ## Open questions
 
-- **Where do the MATLAB results live between runs?** The nightly commits only the report and the state file, and uploads the results as a workflow artifact. Committing the results would let CI compare without MATLAB, and a stale committed result could become the reference. Recording the revisions in the result and warning on a mismatch avoids that.
-- **Does the ledger need a `divergence` status?** The statuses are `parity`, `python-pending`, `matlab-pending`, `matlab-only`, `python-only`, `via-dependency`, `subsumed`, `internal` and `unreviewed`. A known difference is recorded in `notes` and in the `differs` field, which `parity ledger-audit` checks with the option `strict_differs`. No raven row uses `differs`.
+- **Where do the MATLAB results live between runs?** The nightly publishes only the report and the state file, and uploads the results as a workflow artifact. Committing the results would let CI compare without MATLAB, and a stale committed result could become the reference. Recording the revisions in the result and warning on a mismatch avoids that.
+- **Does the ledger need a `divergence` status?** The statuses are `parity`, `python-pending`, `matlab-pending`, `matlab-only`, `python-only`, `via-dependency`, `subsumed`, `internal` and `unreviewed`. A known difference is recorded in `notes`, in the `known_differences` of the scenario and in the `differs` field of the row (for a scenario that is recorded as `DIFFER`), which `parity ledger-audit` checks with the option `strict_differs`. No raven row uses `differs`.
 - **How large should the fixtures be?** Small enough for a nightly, and large enough that a difference has somewhere to hide. The gecko pair has a weekly genome-scale job, and the raven pair has none. The genome-scale comparison behind the published Jaccard figures takes about one hour per side.
