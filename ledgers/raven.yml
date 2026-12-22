@@ -476,7 +476,8 @@ entries:
     scenarios:
       - default_compartment_map_toy
     notes: 'MATLAB''s containers.Map (built from parallel labels/ids arrays) and the Python dict constant carry
-      the same 23 entries, same mapped ids, same declaration order.'
+      the same 23 entries, same mapped ids, same declaration order. The input ''compartments'' of
+      defaultCompartmentMap has its counterpart in COMPARTMENTS_COMPARTMENT_MAP.'
   - matlab: deleteUnusedGenes
     status: via-dependency
     reason: 'cobrapy covers this: cobra.manipulation.prune_unused_genes. raven_toolbox.manipulation.remove_genes
@@ -615,7 +616,7 @@ entries:
     notes: 'from migration.md. MILP (min penalty-weighted template reactions s.t. blocked reactions carry flux). Targeted
       mode is cobra.gapfill. RAVEN warns that GLPK solves small MILPs only; gapfill_connect_smallyeast names Gurobi on both
       sides (scenario.yml:56-57), so it needs that licence to run. gap_fill_toy compares the defaults on hand-written models:
-      the flux a reaction must exceed to count as unblocked (1), the flux forced through a rescuable reaction (0.1), net
+      the flux a reaction must exceed to count as unblocked (1, on widened bounds), the flux forced through a rescuable reaction (0.1), net
       production in the checks, reaction scores, where a score that is not negative takes the least negative penalty, and a
       template reaction whose id is also in the draft (renamed <id>_<template id>).'
   - matlab: findDuplicateRxns
@@ -2056,15 +2057,18 @@ entries:
     status: python-only
     reason: Parsed-data type. RAVEN passes structs and parallel cell arrays instead.
   - python: raven_toolbox.localization.load_compartments
-    status: matlab-pending
-    issue: CompMetEng/raven-gecko-parity#20
-    notes: COMPARTMENTS (jensenlab.org) evidence loader --- a source RAVEN has no adapter for. migration.md
-      marks it '(new)'.
+    status: subsumed
+    reason: RAVEN reads the files of COMPARTMENTS (jensenlab.org) in parseScores, with the predictor 'compartments'.
+      Both use the last numeric column as the confidence, because the text-mining files have a web address behind
+      it, and both drop annotations below a minimum confidence. No scenario compares them.
+  - python: raven_toolbox.localization.COMPARTMENTS_COMPARTMENT_MAP
+    status: subsumed
+    reason: defaultCompartmentMap('compartments') returns the same map in RAVEN, which is the default map without
+      "cytoplasm". No scenario compares it.
   - python: raven_toolbox.localization.load_mulocdeep
-    status: matlab-pending
-    issue: CompMetEng/raven-gecko-parity#20
-    notes: MULocDeep evidence loader --- a predictor RAVEN's parseScores has no adapter for. migration.md
-      marks it '(new)'.
+    status: subsumed
+    reason: RAVEN reads the table of MULocDeep in parseScores, with the predictor 'mulocdeep'. No scenario
+      compares them.
   - python: raven_toolbox.localization.load_uniprot
     status: python-only
     reason: Parses a downloaded UniProtKB TSV export; the fetching half carries the parity row.
@@ -2171,10 +2175,10 @@ entries:
   - python: raven_toolbox.init.rna_gene_scores
     status: subsumed
     reason: 'RAVEN has the same computation, but inside scoreModel''s arrayData branch rather than as its own
-      entry point: mean-across-tissues reference, aScores = 5*log(current./average), clamped to [-5, 10]
+      entry point: a reference of 1 TPM by default, aScores = 5*log(current./reference), clamped to [-5, 10]
       with NaN mapped to -5 --- the same formula as gene_scores_from_expression, which rna_gene_scores is a
-      thin wrapper over. A packaging difference, not a divergence. The wrapper itself (reference-threshold
-      defaulting to a per-gene mean TPM, matching arrayData.threshold''s default) is not directly covered by
+      thin wrapper over. A packaging difference, not a divergence. The wrapper itself (reference 1 TPM
+      by default, as for arrayData without threshold) is not directly covered by
       a scenario yet, only the computation it delegates to.'
   - python: raven_toolbox.reconstruction.homology.blast_from_table
     status: python-only
