@@ -42,9 +42,8 @@ The full list is the folder `scenarios/`, and the rows that each scenario covers
 
 **Remaining.**
 - `predictLocalization` and `predict_localization` differ by design: RAVEN places reactions by a random search, and Python solves a MILP. The ledger row says so, and no scenario covers it.
-- `contractModel`: the ledger row lists the remaining differences, which are the definition of a reversible reaction (`lb<0<ub` against `lb<0`) and the mirroring of bounds of opposite direction. `contract_model_toy` matches.
+- `contractModel`: the two sides read the reversibility of a reaction from different places (`lb<0<ub` in Python, the `rev` field in RAVEN). `contract_model_toy` matches.
 - `edge_model_toy` differs in the two YAML details named above.
-- The ledger row of `FSEOF` says that `fseof_toy` gives DIFFER on three seeds, and the nightly report has `fseof_toy` as MATCH. The row and the scenario need to be reconciled.
 
 ## How it runs
 
