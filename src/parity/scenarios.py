@@ -39,6 +39,19 @@ class Tolerance:
 
 
 @dataclass(frozen=True)
+class KnownDifference:
+    """A documented difference between the two sides: one path and the value on each side.
+
+    A side that does not have the path has the value None.
+    """
+
+    path: str
+    python: object
+    matlab: object
+    why: str
+
+
+@dataclass(frozen=True)
 class Scenario:
     id: str
     pair: str
@@ -47,6 +60,7 @@ class Scenario:
     inputs: dict
     entries: tuple[str, ...] = ()
     tolerance: Tolerance = field(default_factory=Tolerance)
+    known_differences: tuple[KnownDifference, ...] = ()
 
     @property
     def python_entry(self) -> Path:
@@ -78,7 +92,31 @@ def load_scenario(directory: Path) -> Scenario:
             rel=float(tolerance.get("rel", 1e-6)),
             abs=float(tolerance.get("abs", 1e-9)),
         ),
+        known_differences=_known_differences(data.get("known_differences"), spec_file),
     )
+
+
+_KNOWN_DIFFERENCE_KEYS = ("path", "python", "matlab", "why")
+
+
+def _known_differences(items, spec_file: Path) -> tuple[KnownDifference, ...]:
+    """Read the ``known_differences`` list of a scenario.yml; every key is required."""
+    if not items:
+        return ()
+    if not isinstance(items, list):
+        raise ScenarioError(f"{spec_file}: known_differences must be a list")
+    known: list[KnownDifference] = []
+    for item in items:
+        if not isinstance(item, dict) or set(item) != set(_KNOWN_DIFFERENCE_KEYS):
+            raise ScenarioError(
+                f"{spec_file}: a known difference has the keys {', '.join(_KNOWN_DIFFERENCE_KEYS)}, not {item!r}"
+            )
+        if not str(item["why"] or "").strip():
+            raise ScenarioError(f"{spec_file}: the known difference {item['path']!r} has no reason in 'why'")
+        if item["path"] in {entry.path for entry in known}:
+            raise ScenarioError(f"{spec_file}: the known difference {item['path']!r} is listed twice")
+        known.append(KnownDifference(**item))
+    return tuple(known)
 
 
 def list_scenarios(root: Path, pair: str | None = None) -> list[Scenario]:
@@ -369,6 +407,49 @@ def compare_results(left: dict, right: dict, tolerance: Tolerance) -> list[Diffe
             )
         ]
     return compare_values(left.get("results"), right.get("results"), tolerance)
+
+
+def apply_known_differences(
+    differences: list[Difference], scenario: Scenario, left: str | None, right: str | None
+) -> tuple[list[Difference], list[KnownDifference]]:
+    """Separate the documented differences of a scenario from the others.
+
+    *left* and *right* are the ``implementation`` of the two result documents. The list
+    applies only when one is ``python`` and the other ``matlab``. Returns the open
+    differences and the documented ones that occur with the documented values. A documented
+    difference with other values, and one that no longer occurs, are open differences.
+    """
+    if {left, right} != {"python", "matlab"}:
+        return differences, []
+
+    found = {difference.path: difference for difference in differences}
+    accepted: list[KnownDifference] = []
+    missing: list[Difference] = []
+    for known in scenario.known_differences:
+        want_left, want_right = getattr(known, str(left)), getattr(known, str(right))
+        difference = found.get(known.path)
+        if difference is None:
+            missing.append(
+                Difference(
+                    known.path,
+                    want_left,
+                    want_right,
+                    "documented in known_differences and does not occur; remove the entry from scenario.yml",
+                )
+            )
+        elif compare_values(want_left, _canonical(difference.left), scenario.tolerance) or compare_values(
+            want_right, _canonical(difference.right), scenario.tolerance
+        ):
+            found[known.path] = Difference(
+                difference.path,
+                difference.left,
+                difference.right,
+                f"{difference.note}; known_differences has left={want_left!r}  right={want_right!r}",
+            )
+        else:
+            accepted.append(known)
+            del found[known.path]
+    return list(found.values()) + missing, accepted
 
 
 def write_result(document: dict, path: Path) -> Path:

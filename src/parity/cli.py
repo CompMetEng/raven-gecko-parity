@@ -28,8 +28,10 @@ from parity.docs import DocsError
 from parity.inventory import build_inventory
 from parity.ledger import LedgerError, load_ledger, save_ledger
 from parity.scenarios import (
+    KnownDifference,
     ScenarioError,
     Tolerance,
+    apply_known_differences,
     build_context,
     collect_matlab,
     compare_results,
@@ -298,13 +300,21 @@ def cmd_compare(args: argparse.Namespace, config: Config) -> int:
     right = json.loads(Path(args.right).read_text(encoding="utf-8"))
 
     tolerance = Tolerance(rel=args.rel, abs=args.abs)
-    if args.scenario:
-        tolerance = load_scenario(_scenario_root(config) / args.scenario).tolerance
+    scenario = load_scenario(_scenario_root(config) / args.scenario) if args.scenario else None
+    if scenario:
+        tolerance = scenario.tolerance
 
     differences = compare_results(left, right, tolerance)
+    accepted: list[KnownDifference] = []
+    if scenario:
+        differences, accepted = apply_known_differences(
+            differences, scenario, left.get("implementation"), right.get("implementation")
+        )
     label = f"{left.get('implementation', '?')} vs {right.get('implementation', '?')}"
     print(f"scenario: {left.get('scenario', '?')}  ({label})")
     print(f"tolerance: rel={tolerance.rel:g} abs={tolerance.abs:g}")
+    for known in accepted:
+        print(f"documented difference: {known.path} (python {known.python!r}, matlab {known.matlab!r}): {known.why}")
 
     if not differences:
         print("result:   MATCH")
@@ -467,7 +477,7 @@ def build_parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare", help="diff two scenario result files")
     compare.add_argument("left")
     compare.add_argument("right")
-    compare.add_argument("--scenario", help="take the tolerance from this scenario's declaration")
+    compare.add_argument("--scenario", help="take the tolerance and the known differences from this scenario's declaration")
     compare.add_argument("--rel", type=float, default=1e-6, help="relative tolerance (default: 1e-6)")
     compare.add_argument("--abs", type=float, default=1e-9, help="absolute tolerance (default: 1e-9)")
     compare.add_argument("--limit", type=int, default=25, help="max differences to print (default: 25)")

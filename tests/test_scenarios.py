@@ -10,6 +10,7 @@ from parity.scenarios import (
     ScenarioError,
     Tolerance,
     _canonical,
+    apply_known_differences,
     build_context,
     compare_results,
     compare_values,
@@ -162,8 +163,6 @@ def test_non_path_inputs_pass_through_untouched(tmp_path, fake_pair):
 
 
 def test_check_lists_scenarios_whose_input_paths_are_missing(tmp_path, fake_pair):
-    from types import SimpleNamespace
-
     from parity.cli import _unresolved_scenario_inputs
 
     root = tmp_path / "scenarios"
@@ -173,6 +172,65 @@ def test_check_lists_scenarios_whose_input_paths_are_missing(tmp_path, fake_pair
         (root / name / "scenario.yml").write_text(
             f"id: {name}\npair: {fake_pair.name}\ninputs:\n  where: '{where}'\n", encoding="utf-8"
         )
-    problems = _unresolved_scenario_inputs(SimpleNamespace(root=tmp_path), fake_pair)
+    problems = _unresolved_scenario_inputs(tmp_path, fake_pair)
     assert len(problems) == 1
     assert problems[0].startswith("stale:") and "renamedAway.m" in problems[0]
+
+
+KNOWN = """known_differences:
+- {path: results.flag, python: true, matlab: false, why: intended}
+- {path: results.only, python: 1.0, matlab: null, why: MATLAB has no such value}
+"""
+
+
+def open_and_accepted(directory: Path, python: dict, matlab: dict, sides=("python", "matlab")):
+    scenario = load_scenario(directory)
+    documents = {"python": python, "matlab": matlab}
+    differences = compare_values(documents[sides[0]], documents[sides[1]], scenario.tolerance)
+    found, accepted = apply_known_differences(differences, scenario, *sides)
+    return [difference.path for difference in found], [known.path for known in accepted]
+
+
+def test_documented_differences_are_accepted_from_either_side(tmp_path):
+    directory = write_scenario(tmp_path, KNOWN)
+    python, matlab = {"flag": True, "only": 1.0 + 1e-13, "x": 1}, {"flag": False, "x": 1}
+    for sides in (("python", "matlab"), ("matlab", "python")):
+        assert open_and_accepted(directory, python, matlab, sides) == ([], ["results.flag", "results.only"])
+
+
+def test_an_undocumented_difference_stays_open(tmp_path):
+    directory = write_scenario(tmp_path, KNOWN)
+    found, _ = open_and_accepted(directory, {"flag": True, "only": 1.0, "x": 1}, {"flag": False, "x": 2})
+    assert found == ["results.x"]
+
+
+def test_a_documented_difference_with_another_value_is_open(tmp_path):
+    directory = write_scenario(tmp_path, KNOWN)
+    found, accepted = open_and_accepted(directory, {"flag": True, "only": 3.0}, {"flag": False})
+    assert (found, accepted) == (["results.only"], ["results.flag"])
+
+
+def test_a_documented_difference_that_is_gone_is_open(tmp_path):
+    """Otherwise the list keeps entries that would hide the difference when it returns."""
+    directory = write_scenario(tmp_path, KNOWN)
+    found, accepted = open_and_accepted(directory, {"flag": True, "only": 1.0}, {"flag": True})
+    assert (found, accepted) == (["results.flag"], ["results.only"])
+
+
+def test_known_differences_do_not_apply_to_two_results_of_one_side(tmp_path):
+    scenario = load_scenario(write_scenario(tmp_path, KNOWN))
+    assert apply_known_differences([], scenario, "python", "python") == ([], [])
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "{path: results.x, python: 1, matlab: 2}",
+        "{path: results.x, python: 1, matlab: 2, why: ''}",
+        "{path: results.x, python: 1, matlab: 2, why: a, extra: 1}",
+        "{path: results.x, python: 1, matlab: 2, why: a}\n- {path: results.x, python: 1, matlab: 3, why: b}",
+    ],
+)
+def test_an_incomplete_known_difference_is_an_error(tmp_path, entry):
+    with pytest.raises(ScenarioError):
+        load_scenario(write_scenario(tmp_path, f"known_differences:\n- {entry}\n"))
