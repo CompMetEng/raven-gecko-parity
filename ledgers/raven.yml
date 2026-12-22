@@ -747,7 +747,8 @@ entries:
     scenarios:
       - gap_fill_milp_toy
     notes: Both implement the fastGapFill LP, which finds the reactions to add for one blocked reaction at a time
-      by minimising the sum of the absolute fluxes of all other reactions. gap_fill_milp_toy covers a template
+      by minimising the sum of the absolute fluxes of all other reactions. Both skip the LP of a blocked reaction
+      that carries flux in the solution for an earlier one. gap_fill_milp_toy covers a template
       reaction that shares a draft reaction id (renamed <id>_<template id>).
   - matlab: gapFillMILP
     python: raven_toolbox.gapfilling.fill_gaps_milp
@@ -2395,8 +2396,9 @@ entries:
       - set_gam_toy
     notes: 'Both return the size of the ATP coefficient of the biomass reaction and raise when the reaction is not in the model or has no, or more than one, metabolite of that name. The name defaults to ATP (atpMetName / atp_met_name). Python''s biomass reaction is a keyword, MATLAB''s a positional argument.'
   - python: raven_toolbox.biomass.fit_maintenance
-    status: unreviewed
-    reason: Fits NGAM and GAM from chemostat and retentostat data (yeast-GEM draft PR 433). Not yet decided whether RAVEN gets a MATLAB version.
+    status: python-only
+    reason: Fits NGAM and GAM from chemostat and retentostat data, for the Python code of yeast-GEM draft PR 433.
+      No MATLAB version is planned for now.
   - python: raven_toolbox.biomass.fit_gam
     status: internal
     reason: Step of fit_maintenance, also usable alone.
@@ -2483,8 +2485,9 @@ entries:
     status: parity
     notes: Documented counterpart; no scenario compares the two yet.
   - python: raven_toolbox.biomass.LinkedPseudoreaction
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: python-only
+    reason: Parsed-data type, an entry of scale_with of BiomassComponent. RAVEN takes a struct with the same two
+      fields, pseudoreaction_name and metabolite_name, in scale_with of a component (scaleBiomassPseudoreaction).
   - python: raven_toolbox.lipids.AmbiguousExpansion
     status: internal
     reason: Error type of slimer; MATLAB raises an error with an identifier.
@@ -2503,12 +2506,15 @@ entries:
   - python: raven_toolbox.lipids.UnslimerProfile
     status: internal
     reason: Return type of read_profile; MATLAB returns a struct.
-  - python: raven_toolbox.lipids.validate_config
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - matlab: checkLipidConfig
+    python: raven_toolbox.lipids.validate_config
+    status: parity
+    notes: Same messages in the same order. Compared on the lipid config of yeast-GEM (no message) and on a copy
+      with changed ids (121 messages); no scenario compares the two yet.
   - python: raven_toolbox.lipids.write_profile
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+    status: python-only
+    reason: Writes the lipid_conversion section of a config.yml. A profile is set up once per model and unslimer
+      only reads it; RAVEN reads the same file with readLipidProfile and has no function that writes it.
   - python: raven_toolbox.utils.MilpResult
     status: internal
     reason: Result type of solve_milp, not a standalone entry point.
@@ -2516,8 +2522,10 @@ entries:
     status: internal
     reason: Settings type of solve_milp, not a standalone entry point.
   - python: raven_toolbox.utils.solve_milp
-    status: unreviewed
-    notes: 'no confident pairing; closest MATLAB functions: solveLP'
+    status: subsumed
+    reason: RAVEN solves LPs and MILPs with optimizeProb, whose row is via-dependency because cobrapy's
+      model.optimize() covers its LPs. solve_milp takes an optlang model and applies solver-neutral settings
+      (gaps, time limit, seed, tolerances), which optimizeProb takes in params.
   - matlab: selectCRHMCDraws
     status: subsumed
     reason: Python has select_crhmc_draws in raven_toolbox.analysis.crhmc, used by sample_crhmc; it is not exported from raven_toolbox.analysis.
