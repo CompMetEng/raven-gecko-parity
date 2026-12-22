@@ -2396,8 +2396,9 @@ entries:
       - set_gam_toy
     notes: 'Both return the size of the ATP coefficient of the biomass reaction and raise when the reaction is not in the model or has no, or more than one, metabolite of that name. The name defaults to ATP (atpMetName / atp_met_name). Python''s biomass reaction is a keyword, MATLAB''s a positional argument.'
   - python: raven_toolbox.biomass.fit_maintenance
-    status: unreviewed
-    reason: Fits NGAM and GAM from chemostat and retentostat data (yeast-GEM draft PR 433). Not yet decided whether RAVEN gets a MATLAB version.
+    status: python-only
+    reason: Fits NGAM and GAM from chemostat and retentostat data, for the Python code of yeast-GEM draft PR 433.
+      No MATLAB version is planned for now.
   - python: raven_toolbox.biomass.fit_gam
     status: internal
     reason: Step of fit_maintenance, also usable alone.
@@ -2505,9 +2506,11 @@ entries:
   - python: raven_toolbox.lipids.UnslimerProfile
     status: internal
     reason: Return type of read_profile; MATLAB returns a struct.
-  - python: raven_toolbox.lipids.validate_config
-    status: unreviewed
-    notes: no obvious MATLAB counterpart; decide whether one is needed
+  - matlab: checkLipidConfig
+    python: raven_toolbox.lipids.validate_config
+    status: parity
+    notes: Same messages in the same order. Compared on the lipid config of yeast-GEM (no message) and on a copy
+      with changed ids (121 messages); no scenario compares the two yet.
   - python: raven_toolbox.lipids.write_profile
     status: python-only
     reason: Writes the lipid_conversion section of a config.yml. A profile is set up once per model and unslimer
