@@ -54,3 +54,10 @@ def test_last_dunder_all_wins_like_it_does_at_import_time():
 def test_dunder_all_augmentation_is_followed():
     tree = ast.parse("__all__ = ['a']\n__all__ += ['b']\n")
     assert _literal_all(tree) == ["a", "b"]
+
+
+def test_functions_in_hidden_folders_are_not_public(fake_pair):
+    scripts = fake_pair.matlab.path / ".github" / "scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "package_addon.m").write_text("function package_addon()\nend\n", encoding="utf-8")
+    assert "package_addon" not in {f.name for f in scan_matlab(fake_pair.matlab)}
