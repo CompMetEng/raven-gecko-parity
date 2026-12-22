@@ -10,7 +10,7 @@ Three failure modes matter, and each one is a way parity silently rots:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from parity.config import Pair
 from parity.inventory import Inventory, build_inventory
@@ -204,3 +204,22 @@ def run_check(pair: Pair, inventory: Inventory | None = None, ledger: Ledger | N
             )
 
     return result
+
+
+#: Findings that a change in a code repository causes without a change of the ledger.
+CAUSED_ELSEWHERE = frozenset({"uncovered", "stale"})
+
+
+def downgrade_known(result: CheckResult, baseline: CheckResult) -> None:
+    """Make warnings of the ``uncovered`` and ``stale`` errors that *baseline* has too.
+
+    Both results have to come from the same inventory. The errors that remain are those that
+    the ledger under check introduces.
+    """
+    known = {(f.kind, f.subject, f.message) for f in baseline.errors if f.kind in CAUSED_ELSEWHERE}
+    result.findings = [
+        replace(f, level=WARNING, message=f"{f.message} (also in the baseline)")
+        if f.level == ERROR and (f.kind, f.subject, f.message) in known
+        else f
+        for f in result.findings
+    ]

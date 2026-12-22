@@ -55,32 +55,47 @@ def _scenario_root(config: Config) -> Path:
 
 
 def cmd_check(args: argparse.Namespace, config: Config) -> int:
-    from parity.check import run_check
+    from parity.check import downgrade_known, run_check
     from parity.report import render_check
 
     from parity.mirror import describe
+
+    baseline = Path(args.baseline).resolve() if args.baseline else None
+    if baseline and not (baseline / "ledgers").is_dir():
+        raise ConfigError(f"--baseline {baseline} is not a checkout of this repository (it has no ledgers folder)")
 
     failed = False
     for index, pair in enumerate(_pairs(config, args.pair)):
         if index:
             print()
         result = run_check(pair)
+        unresolved = _unresolved_scenario_inputs(config.root, pair)
+        inherited: set[str] = set()
+        if baseline:
+            ledger_file = baseline / pair.ledger.relative_to(config.root)
+            if ledger_file.is_file():
+                # The same scan of the code repositories, so only the ledger differs.
+                downgrade_known(result, run_check(pair, inventory=result.inventory, ledger=load_ledger(ledger_file)))
+            inherited = {
+                problem.replace(baseline.as_posix(), config.root.resolve().as_posix())
+                for problem in _unresolved_scenario_inputs(baseline, pair)
+            }
         revisions = (describe(pair.matlab.path), describe(pair.python.path))
         print(render_check(result, strict=args.strict, revisions=revisions))
         failed = failed or not result.ok(strict=args.strict)
-        unresolved = _unresolved_scenario_inputs(config, pair)
         for problem in unresolved:
-            print(f"scenario input: {problem}")
-        failed = failed or bool(unresolved)
+            known = problem in inherited
+            print(f"scenario input{' (warning, also in the baseline)' if known else ''}: {problem}")
+            failed = failed or args.strict or not known
     return 1 if failed else 0
 
 
-def _unresolved_scenario_inputs(config: Config, pair) -> list[str]:
-    """Scenarios of ``pair`` whose input paths point at files that do not exist."""
+def _unresolved_scenario_inputs(root: Path, pair) -> list[str]:
+    """Scenarios of ``pair`` in the checkout ``root`` whose input paths point at files that do not exist."""
     problems = []
-    for scenario in list_scenarios(_scenario_root(config), pair.name):
+    for scenario in list_scenarios(root / "scenarios", pair.name):
         try:
-            build_context(scenario, config.root, pair)
+            build_context(scenario, root, pair)
         except ScenarioError as error:
             problems.append(f"{scenario.id}: {error}")
     return problems
@@ -388,6 +403,12 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="validate the ledgers against both repos")
     check.add_argument("--pair", help="only this pair (default: all)")
     check.add_argument("--strict", action="store_true", help="also fail on warnings and unreviewed rows")
+    check.add_argument(
+        "--baseline",
+        metavar="DIR",
+        help="an earlier checkout of this repository: a function without a row, a row for a function that is gone "
+        "and a missing scenario input are warnings when that checkout has them too",
+    )
     check.set_defaults(func=cmd_check)
 
     audit = sub.add_parser("ledger-audit", help="check that parity rows name the differences their scenarios show")
