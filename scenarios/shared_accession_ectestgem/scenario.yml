@@ -1,0 +1,41 @@
+id: shared_accession_ectestgem
+pair: gecko
+description: >-
+  An ecModel in which two genes have the same UniProt accession: one enzyme with both genes, the
+  number of copies in the enzyme matrix, the kcat constraints, the merge of a model that lists the
+  accession twice, and the subset for a model without one of the two genes.
+
+# Both sides copy the ecTestGEM project to a temporary folder and write a uniprot.tsv in which P1 is
+# the entry of G1 and of G2. The conventional model gets the rules 'G1 and G2 or G3' for R2 and 'G2'
+# for R3, and every kcat is 10 1/s.
+#
+# Checkpoints, each for a full and a light ecModel:
+#   built    makeEcModel and applyKcatConstraints. ec.genes holds 'G1;G2' for P1, and the isozyme
+#            with G1 and G2 has two copies of P1.
+#   merged   the enzyme P1 of `built` is split in two entries with one gene each, as in an ecModel
+#            made before both genes shared one enzyme, and mergeSharedEnzymes merges them again.
+#   subset   getSubsetEcModel for a conventional model without G1 and without G4, which no
+#            reaction uses. P1 stays, with the gene G2.
+
+entries:
+  - mergeSharedEnzymes
+  - makeEcModel
+  - applyKcatConstraints
+  - getSubsetEcModel
+
+inputs:
+  adapter_matlab: "{matlab_repo}/test/unit_tests/ecTestGEM/TestGEMAdapter.m"
+  fixture_dir: "{matlab_repo}/test/unit_tests/ecTestGEM"
+  adapter_python: "{python_repo}/examples/ecTestGEM"
+  kcat: 10
+  uniprot:
+    - "Entry\tGene Names (ordered locus)\tEC number\tMass\tSequence"
+    - "P1\tG1; G2\t1.1.1.1\t10000\tMRAL"
+    - "P3\tG3\t1.1.1.1\t30000\tMSYN"
+    - "P4\tG4\t1.1.2.1\t40000\tMDFM"
+    - "P5\tG5\t\t50000\tMLFK"
+
+# The pool coefficients are quotients of a molecular weight and a kcat.
+tolerance:
+  rel: 1.0e-9
+  abs: 1.0e-12

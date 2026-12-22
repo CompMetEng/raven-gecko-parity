@@ -2,7 +2,7 @@
 - metaData: !!omap
   - id: testModel
   - name: testModel
-  - date: "2026-12-20"
+  - date: "2026-12-23"
   - description: Enzyme-constrained model of testModel
   - gecko_format: "4"
   - generator: GECKO unknown
@@ -220,19 +220,14 @@
 - genes:
   - !!omap
     - id: G1
-    - name: G1
   - !!omap
     - id: G2
-    - name: G2
   - !!omap
     - id: G3
-    - name: G3
   - !!omap
     - id: G4
-    - name: G4
   - !!omap
     - id: G5
-    - name: G5
 - compartments: !!omap
   - c: c
   - e: e

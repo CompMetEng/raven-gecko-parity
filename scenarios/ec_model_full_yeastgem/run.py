@@ -1,30 +1,29 @@
 """Python side of the genome-scale ecModel pipeline scenario (Tier 4).
 
-Runs the full non-DLKcat pipeline --- make_ec_model, fill_eccodes_from_gem,
+Runs the full non-DLKcat pipeline --- make_ec_model, fill_eccodes_from_database,
 fuzzy_kcat_matching, apply_kcat_list, apply_kcat_constraints, set_prot_pool_size --- on
-GECKO's own yeast-GEM tutorial model. See scenario.yml for why DLKcat is out of scope,
-why eccodes needs a small amount of scenario-side data preparation before the pipeline
-can run at all.
+GECKO's own yeast-GEM tutorial model. See scenario.yml for why DLKcat is out of scope.
 """
 
 from pathlib import Path
 
 import cobra
 import numpy as np
-import yaml
 
 from geckopy import (
     ModelAdapter,
     apply_kcat_constraints,
     apply_kcat_list,
-    fill_eccodes_from_gem,
+    fill_eccodes_from_database,
     fuzzy_kcat_matching,
     load_brenda_data,
     load_conventional_gem,
     load_phyl_dist,
+    load_uniprot_tsv,
     make_ec_model,
     set_prot_pool_size,
 )
+from geckopy.databases.kegg_loader import load_kegg_tsv
 
 
 def _adapter(inputs: dict) -> ModelAdapter:
@@ -40,29 +39,6 @@ def _adapter(inputs: dict) -> ModelAdapter:
     return adapter
 
 
-def _patch_eccodes_from_yaml(conv: cobra.Model, yaml_path: Path) -> None:
-    """Recover yeast-GEM.yml's own `eccodes` reaction field.
-
-    cobra.io.load_yaml_model (what load_conventional_gem calls for a .yml file) does
-    not populate reaction.annotation['ec-code'] from it --- confirmed by direct
-    execution, not assumed. A second, plain YAML parse (PyYAML's built-in `!!omap`
-    handling) recovers the (reaction id -> `;`-joined EC list) mapping directly, and
-    writes it into the annotation key fill_eccodes_from_gem actually reads. This
-    restores parity input; it is not a workaround for anything being compared.
-    """
-    with open(yaml_path, encoding="utf-8") as f:
-        raw = dict(yaml.safe_load(f))
-    eccodes_by_id: dict[str, str] = {}
-    for row in raw["reactions"]:
-        row = dict(row)
-        ec = row.get("eccodes")
-        if ec:
-            eccodes_by_id[row["id"]] = ";".join(ec) if isinstance(ec, list) else str(ec)
-    for rxn in conv.reactions:
-        if rxn.id in eccodes_by_id:
-            rxn.annotation["ec-code"] = eccodes_by_id[rxn.id]
-
-
 def run(ctx):
     inputs = ctx["inputs"]
     cobra.Configuration().solver = str(inputs["python_solver"])
@@ -75,12 +51,13 @@ def run(ctx):
         "genes": len(conv.genes),
     }
 
-    _patch_eccodes_from_yaml(conv, adapter.params.conv_gem)
-
     model = make_ec_model(conv, adapter, gecko_light=False)
     model.solver = str(inputs["python_solver"])
     model.adapter = adapter
-    fill_eccodes_from_gem(model)
+    data = adapter.params.path / "data"
+    fill_eccodes_from_database(
+        model, load_uniprot_tsv(data / "uniprot.tsv"), kegg_db=load_kegg_tsv(data / "kegg.tsv")
+    )
 
     ec_counts = {
         "ec_rxns": len(model.ec.rxns),
