@@ -5,20 +5,18 @@ function results = gap_report_toy(ctx) %#ok<INUSD>
 % blocked for lack of an upstream source, an isolated orphan metabolite z,
 % and the P/Q unbalanced-cycle leak) is small enough to build directly here,
 % identically to run.py's _gap_report_model(). See scenario.yml for why
-% canProduceWithoutInput/canConsumeWithoutOutput and templateModels are not
-% exercised.
+% templateModels is not exercised.
 %
 % gapReport is LP-only (via haveFlux/checkProduction), so this runs on
-% RAVEN's default solver (glpk).
+% RAVEN's default solver.
 
 model = gapsModel();
-evalc('[noFluxRxns, noFluxRxnsRelaxed, subGraphs, notProducedIdx, minToConnectRaw, neededForProductionMat] = gapReport(model);');
+evalc('[noFluxRxns, noFluxRxnsRelaxed, subGraphs, notProduced, minToConnectRaw, neededForProductionMat, produceIds, consumeIds] = gapReport(model);');
 
 results.no_flux_reactions = sort(noFluxRxns);
 results.no_flux_reactions_relaxed = sort(noFluxRxnsRelaxed);
 results.subgraph_sizes = sort(sum(subGraphs), 'descend');
 
-notProduced = model.mets(notProducedIdx);
 results.not_produced_metabolites = sort(notProduced);
 
 needed = struct();
@@ -27,6 +25,8 @@ for i = 1:numel(notProduced)
     needed.(notProduced{i}) = sort(row);
 end
 results.needed_for_production = needed;
+results.can_produce_without_input = sort(produceIds);
+results.can_consume_without_output = sort(consumeIds);
 
 minToConnect = cell(numel(minToConnectRaw), 1);
 for i = 1:numel(minToConnectRaw)
