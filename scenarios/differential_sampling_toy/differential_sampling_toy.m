@@ -7,7 +7,7 @@ function results = differential_sampling_toy(ctx) %#ok<INUSD>
 zA = [ ...
     1 2 3;      % R1: general formula
     5 5 5;      % R2: zero-variance increase
-    9 9 9;      % R3: zero-variance decrease (SysBioChalmers/RAVEN#742)
+    9 9 9;      % R3: zero-variance decrease
     1 2 3;      % R4: equal means, nonzero variance
     2 2 2;      % R5: equal means, zero variance
     0 0 1e-6];  % R6: clamped to +-100

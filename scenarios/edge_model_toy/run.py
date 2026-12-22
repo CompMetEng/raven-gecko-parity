@@ -5,6 +5,7 @@ reactions, and one gene is removed with the default arguments. A second model, w
 metabolites of one name in one compartment, only records whether it can be written.
 """
 
+import re
 import tempfile
 from pathlib import Path
 
@@ -39,6 +40,11 @@ def build(inputs, duplicate=False):
         reaction.name = str(spec["name"])
         reaction.objective_coefficient = float(spec["objective"])
         if spec["rule"]:
+            # The genes are added in the order of the rule; cobra adds the unknown genes of a rule
+            # in the order of a set, which depends on PYTHONHASHSEED.
+            for gene in re.findall(r"[^\s()]+", str(spec["rule"])):
+                if gene.lower() not in ("and", "or") and gene not in model.genes:
+                    model.genes.append(cobra.Gene(gene))
             reaction.gene_reaction_rule = str(spec["rule"])
     model.add_metabolites([metabolite(str(inputs["orphan_metabolite"]))])
     model.genes.append(cobra.Gene(str(inputs["orphan_gene"])))

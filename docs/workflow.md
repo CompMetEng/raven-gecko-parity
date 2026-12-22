@@ -4,17 +4,14 @@ Where the ledger fits into the work you were doing anyway.
 
 This page is for maintainers and for anyone working on a MATLAB/Python pair on purpose. A
 contributor who opens a PR against RAVEN, GECKO, raven-toolbox or geckopy needs nothing from
-this page and installs nothing. The repository's own CI workflow runs `parity mirror` on the
-PR and posts the result as a PR comment. For RAVEN and GECKO that workflow is
-`.github/workflows/parity.yml`, rendered from `docs/shared/workflows/matlab-parity.core.yml`
-in this repository.
+this page and installs nothing.
 
 ## A bug is reported against MATLAB RAVEN
 
 1. Reproduce and fix it in RAVEN as usual.
-2. Push and open the PR. RAVEN's `parity.yml` workflow comments on the PR with what the
-   change implies for raven-toolbox. To see the same answer before pushing, run this inside
-   your RAVEN checkout (it needs `pip install -e ".[dev]"` from this repository once):
+2. Before the PR, run this inside your RAVEN checkout (it needs `pip install -e ".[dev]"`
+   from this repository once). It prints what the change implies for raven-toolbox, for the
+   PR text:
 
    ```bash
    parity mirror --since develop..HEAD

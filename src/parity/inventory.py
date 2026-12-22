@@ -95,7 +95,9 @@ def scan_matlab(side: MatlabSide) -> tuple[MatlabFunction, ...]:
     found: list[MatlabFunction] = []
     for file in sorted(side.path.rglob("*.m")):
         relative = file.relative_to(side.path)
-        if ".git" in relative.parts or _is_excluded(relative, side.exclude):
+        # A folder that starts with a dot holds tooling of the repository, such as .github/scripts.
+        hidden = any(part.startswith(".") for part in relative.parts[:-1])
+        if hidden or _is_excluded(relative, side.exclude):
             continue
         found.append(MatlabFunction(name=file.stem, path=relative.as_posix()))
     return tuple(found)

@@ -28,8 +28,10 @@ from parity.docs import DocsError
 from parity.inventory import build_inventory
 from parity.ledger import LedgerError, load_ledger, save_ledger
 from parity.scenarios import (
+    KnownDifference,
     ScenarioError,
     Tolerance,
+    apply_known_differences,
     build_context,
     collect_matlab,
     compare_results,
@@ -53,32 +55,47 @@ def _scenario_root(config: Config) -> Path:
 
 
 def cmd_check(args: argparse.Namespace, config: Config) -> int:
-    from parity.check import run_check
+    from parity.check import downgrade_known, run_check
     from parity.report import render_check
 
     from parity.mirror import describe
+
+    baseline = Path(args.baseline).resolve() if args.baseline else None
+    if baseline and not (baseline / "ledgers").is_dir():
+        raise ConfigError(f"--baseline {baseline} is not a checkout of this repository (it has no ledgers folder)")
 
     failed = False
     for index, pair in enumerate(_pairs(config, args.pair)):
         if index:
             print()
         result = run_check(pair)
+        unresolved = _unresolved_scenario_inputs(config.root, pair)
+        inherited: set[str] = set()
+        if baseline:
+            ledger_file = baseline / pair.ledger.relative_to(config.root)
+            if ledger_file.is_file():
+                # The same scan of the code repositories, so only the ledger differs.
+                downgrade_known(result, run_check(pair, inventory=result.inventory, ledger=load_ledger(ledger_file)))
+            inherited = {
+                problem.replace(baseline.as_posix(), config.root.resolve().as_posix())
+                for problem in _unresolved_scenario_inputs(baseline, pair)
+            }
         revisions = (describe(pair.matlab.path), describe(pair.python.path))
         print(render_check(result, strict=args.strict, revisions=revisions))
         failed = failed or not result.ok(strict=args.strict)
-        unresolved = _unresolved_scenario_inputs(config, pair)
         for problem in unresolved:
-            print(f"scenario input: {problem}")
-        failed = failed or bool(unresolved)
+            known = problem in inherited
+            print(f"scenario input{' (warning, also in the baseline)' if known else ''}: {problem}")
+            failed = failed or args.strict or not known
     return 1 if failed else 0
 
 
-def _unresolved_scenario_inputs(config: Config, pair) -> list[str]:
-    """Scenarios of ``pair`` whose input paths point at files that do not exist."""
+def _unresolved_scenario_inputs(root: Path, pair) -> list[str]:
+    """Scenarios of ``pair`` in the checkout ``root`` whose input paths point at files that do not exist."""
     problems = []
-    for scenario in list_scenarios(_scenario_root(config), pair.name):
+    for scenario in list_scenarios(root / "scenarios", pair.name):
         try:
-            build_context(scenario, config.root, pair)
+            build_context(scenario, root, pair)
         except ScenarioError as error:
             problems.append(f"{scenario.id}: {error}")
     return problems
@@ -298,13 +315,21 @@ def cmd_compare(args: argparse.Namespace, config: Config) -> int:
     right = json.loads(Path(args.right).read_text(encoding="utf-8"))
 
     tolerance = Tolerance(rel=args.rel, abs=args.abs)
-    if args.scenario:
-        tolerance = load_scenario(_scenario_root(config) / args.scenario).tolerance
+    scenario = load_scenario(_scenario_root(config) / args.scenario) if args.scenario else None
+    if scenario:
+        tolerance = scenario.tolerance
 
     differences = compare_results(left, right, tolerance)
+    accepted: list[KnownDifference] = []
+    if scenario:
+        differences, accepted = apply_known_differences(
+            differences, scenario, left.get("implementation"), right.get("implementation")
+        )
     label = f"{left.get('implementation', '?')} vs {right.get('implementation', '?')}"
     print(f"scenario: {left.get('scenario', '?')}  ({label})")
     print(f"tolerance: rel={tolerance.rel:g} abs={tolerance.abs:g}")
+    for known in accepted:
+        print(f"documented difference: {known.path} (python {known.python!r}, matlab {known.matlab!r}): {known.why}")
 
     if not differences:
         print("result:   MATCH")
@@ -378,6 +403,12 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="validate the ledgers against both repos")
     check.add_argument("--pair", help="only this pair (default: all)")
     check.add_argument("--strict", action="store_true", help="also fail on warnings and unreviewed rows")
+    check.add_argument(
+        "--baseline",
+        metavar="DIR",
+        help="an earlier checkout of this repository: a function without a row, a row for a function that is gone "
+        "and a missing scenario input are warnings when that checkout has them too",
+    )
     check.set_defaults(func=cmd_check)
 
     audit = sub.add_parser("ledger-audit", help="check that parity rows name the differences their scenarios show")
@@ -467,7 +498,7 @@ def build_parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare", help="diff two scenario result files")
     compare.add_argument("left")
     compare.add_argument("right")
-    compare.add_argument("--scenario", help="take the tolerance from this scenario's declaration")
+    compare.add_argument("--scenario", help="take the tolerance and the known differences from this scenario's declaration")
     compare.add_argument("--rel", type=float, default=1e-6, help="relative tolerance (default: 1e-6)")
     compare.add_argument("--abs", type=float, default=1e-9, help="absolute tolerance (default: 1e-9)")
     compare.add_argument("--limit", type=int, default=25, help="max differences to print (default: 25)")

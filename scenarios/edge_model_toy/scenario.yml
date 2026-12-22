@@ -60,3 +60,9 @@ inputs:
     ub: 1000
     objective: 0
     rule: ''
+known_differences:
+- path: results.duplicate_names_written
+  python: true
+  matlab: false
+  why: RAVEN refuses to write two metabolites with one name in one compartment, and raven-toolbox writes
+    them with a warning (see the writeYAMLmodel row of the ledger).

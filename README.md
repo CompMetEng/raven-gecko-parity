@@ -334,16 +334,23 @@ its own plugin through a committed `.claude/settings.json`. See
 
 ## CI
 
-`ci.yml` checks out all four repos and runs `parity check` on every push and nightly.
+`ci.yml` checks out all four repos and runs `parity check` on every pull request and push. A
+finding that the base of the change has too (a function without a row, a row for a function
+that is gone, a missing scenario input) is a warning there; a finding that the change
+introduces is an error. The nightly report lists every finding of the raven ledger.
 
 `nightly.yml` runs the behaviour scenarios against both implementations, for both pairs, using
 `matlab-actions/setup-matlab` --- which is licence-free for public repositories, and the
-reason this repo needs to be public. Raven and gecko are two matrix entries, one at a time
-rather than in parallel so that one entry's commit back to this repo cannot race the other's;
-each does the work only when its own tracked branches have moved since its last comparison,
-and each commits its own report --- [`nightly/report.md`](nightly/report.md) for raven,
-[`nightly/gecko-report.md`](nightly/gecko-report.md) for gecko --- so drift has a history
-instead of an artefact that expires. The gecko entry is a four-repo checkout: GECKO needs
+reason this repo needs to be public. Raven and gecko are two matrix entries, one at a time.
+The raven entry runs every night; the gecko entry runs when one of the four repositories has
+moved since its last comparison. Each publishes its own report on the branch
+[`nightly-results`](https://github.com/CompMetEng/raven-gecko-parity/tree/nightly-results)
+(`report.md` for raven, `gecko-report.md` for gecko), so drift has a history instead of an
+artefact that expires. A run started from another branch than `develop` publishes on a branch
+of its own, `nightly-results-<branch>`. While the raven entry fails, one issue with the label
+`raven` is open that names the failing scenarios; the workflow updates and closes it. A
+difference that is intended is listed in the scenario
+([known differences](docs/scenarios.md#known-differences)) and does not fail the run. The gecko entry is a four-repo checkout: GECKO needs
 RAVEN on the MATLAB path and geckopy depends on raven-toolbox, so both are checked out and
 raven-toolbox installed from that checkout before geckopy, rather than letting geckopy's own
 metadata pull a revision this repo never recorded.

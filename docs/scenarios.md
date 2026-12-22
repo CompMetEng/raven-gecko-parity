@@ -51,6 +51,25 @@ which scenarios to re-run after a change:
     - elemental_balance_smallyeast
 ```
 
+## Known differences
+
+A difference that is intended is listed in `scenario.yml`:
+
+```yaml
+known_differences:
+- path: results.duplicate_names_written    # as `parity compare` prints it
+  python: true
+  matlab: false
+  why: RAVEN refuses two metabolites with one name in one compartment.
+```
+
+All four keys are required. A side that does not have the path has the value `null`, and a
+length mismatch is documented with the two lengths. `parity compare --scenario <id>` and the
+nightly report accept a difference with exactly these values, within the tolerance of the
+scenario, and the scenario counts as `MATCH`. The scenario is `DIFFER` when a value changes,
+when another difference occurs, and when a listed difference no longer occurs; in the last
+case the entry is removed. The reason is also given in the notes of the ledger row.
+
 ## Both sides must agree on shape, not just numbers
 
 `parity compare` walks the two results structurally. Nearly every false difference comes from

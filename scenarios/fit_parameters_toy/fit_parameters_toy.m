@@ -4,7 +4,7 @@ function results = fit_parameters_toy(ctx) %#ok<INUSD>
 % No shared fixture file: the model (A -> RA -> x, B -> RB -> x, k*x ->
 % GROWTH) is small enough to build directly here, identically to run.py's
 % _chain_model(). See scenario.yml for why two input reactions (not one)
-% are needed to exercise SysBioChalmers/RAVEN#742's fix, and why the
+% are needed, and why the
 % expected fit is analytically exact rather than solver-dependent.
 
 model = chainModel();

@@ -15,13 +15,8 @@ entries:
 
 inputs: {}
 
-# gapReport.m's own canProduceWithoutInput/canConsumeWithoutOutput
-# (calculateINOUT) only run for a legacy v2 model carrying RAVEN's
-# 'unconstrained' metabolite marker -- this port always computes that
-# section instead (see gap_report's module docstring), so it is not
-# comparable here and is covered by raven_toolbox's own unit tests
-# (tests/test_gapfilling_report.py) instead. templateModels is not exercised
-# either: connect_blocked_reactions/fillGaps already has its own scenario
+# templateModels is not exercised:
+# connect_blocked_reactions/fillGaps already has its own scenario
 # (gapfill_connect_smallyeast); this only needs to confirm gap_report wires
 # it in, which a Python-only unit test already does.
 tolerance:

@@ -49,4 +49,6 @@ def run(ctx):
             {"metabolite": entry.metabolite, "connects": entry.connects}
             for entry in result.min_to_connect
         ],
+        "can_produce_without_input": sorted(result.can_produce_without_input),
+        "can_consume_without_output": sorted(result.can_consume_without_output),
     }

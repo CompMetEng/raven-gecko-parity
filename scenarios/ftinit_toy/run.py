@@ -51,6 +51,7 @@ def build_model(inputs, overrides):
         ],
         mets_by="name",
         allow_new_mets=False,
+        allow_new_genes=True,
     )
     model.objective = str(inputs["objective"])
     return model

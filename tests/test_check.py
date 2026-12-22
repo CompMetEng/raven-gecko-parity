@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from parity.check import run_check
+from parity.check import downgrade_known, run_check
 from parity.ledger import Entry, Ledger
 
 
@@ -103,3 +103,32 @@ def test_unreviewed_rows_pass_normally_but_fail_under_strict(fake_pair):
     assert result.ok(), "adoption has to be incremental, so triage debt is not an error"
     assert not result.ok(strict=True), "but --strict is what drives it to zero"
     assert result.unreviewed == 3
+
+
+def test_findings_that_the_baseline_has_are_warnings(fake_pair):
+    """A function added in a code repository does not fail an unrelated change here."""
+    base = ledger_of(
+        Entry(status="parity", matlab="addRxns", python="fakepy.add_reactions"),
+        Entry(status="matlab-only", matlab="removedLongAgo", reason="gone"),
+    )
+    result = run_check(fake_pair, ledger=base)
+    assert {f.kind for f in result.errors} == {"uncovered", "stale"}
+    downgrade_known(result, run_check(fake_pair, inventory=result.inventory, ledger=base))
+    assert result.ok() and not result.ok(strict=True)
+
+
+def test_findings_that_the_change_introduces_stay_errors(fake_pair):
+    without_row = complete()
+    without_row.entries = [e for e in without_row.entries if e.matlab != "exportModel"]
+    without_row.entries.append(Entry(status="matlab-only", matlab="typingError", reason="wrong name"))
+    result = run_check(fake_pair, ledger=without_row)
+    downgrade_known(result, run_check(fake_pair, inventory=result.inventory, ledger=complete()))
+    assert {f.subject for f in result.errors} >= {"exportModel", "typingError"}
+    assert not result.ok()
+
+
+def test_a_contradictory_row_is_an_error_with_a_baseline_too(fake_pair):
+    wrong = complete(Entry(status="matlab-only", matlab="removedLongAgo"))
+    result = run_check(fake_pair, ledger=wrong)
+    downgrade_known(result, run_check(fake_pair, inventory=result.inventory, ledger=wrong))
+    assert [f.kind for f in result.errors] == ["invalid"]

@@ -7,10 +7,13 @@ name: nightly
 # matlab-actions/setup-matlab is licence-free only for public repositories, which
 # is why this repo has to stay public.
 #
-# Nothing is compared unless a pair's own two sides actually moved: nightly/state.json
-# (raven) and nightly/gecko-state.json (gecko) hold the revisions of each pair's last
-# real run, and an unchanged pair means the answer is already on disk. Re-running an
-# hour of MATLAB to reprint yesterday's table teaches nobody anything.
+# The raven pair runs every night. The gecko pair takes longer and runs only when one of its
+# four repositories moved since its last run; gecko-state.json holds those revisions.
+#
+# The reports and the state files are on the branch nightly-results, because develop accepts
+# changes only through pull requests. A run started from another branch writes to a branch of
+# its own (scripts/ci/nightly_branch.sh). While the raven pair fails, one issue is open that
+# names the failing scenarios (scripts/nightly_issue.py); only runs on develop change it.
 #
 # The gecko pair is a four-repo job, not two: GECKO depends on RAVEN on the MATLAB
 # path, and geckopy depends on raven-toolbox (not yet on PyPI, pinned to a git ref) on
@@ -19,10 +22,12 @@ name: nightly
 # installed first from that checkout and geckopy is installed with --no-deps on top of
 # it --- see scripts/ci/install_python_side.sh.
 #
-# The compare job runs the Python side on Python 3.12 and writes the committed report.
+# The compare job runs the Python side on Python 3.12 and writes the published report.
 # The MATLAB results do not depend on the Python version, so the python-versions job
-# reuses them and reruns only the Python side on every other supported Python version.
-# Its verdicts go to the job summary and fail the job; they are not committed.
+# reuses them and reruns only the Python side of the gecko pair on every other supported
+# Python version. Its verdicts go to the job summary and fail the job; they are not
+# published. The scenarios of the raven pair read files of the RAVEN checkout, which that job
+# does not have; the tests of raven-toolbox run on every supported Python version.
 
 on:
   schedule:
@@ -33,44 +38,51 @@ on:
         description: "Scenario id (blank = all)"
         required: false
       force:
-        description: "Run even if neither side of the pair has moved"
+        description: "Run the gecko pair even if none of its repositories has moved"
         type: boolean
         default: false
 
-# The report is committed back, so the run needs write access to this repo.
 permissions:
-  contents: write
+  contents: read
+
+# Two runs would push to the same results branch.
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
   compare:
+    name: compare (${{ matrix.pair }})
     runs-on: ubuntu-latest
+    # The report is pushed to the results branch.
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
-      # One pair at a time: both entries commit nightly/ back to this repo, and a
-      # concurrent push from the other entry would race it. Nightly has no latency
-      # requirement, so running sequentially is the simple fix rather than the fast one.
+      # One pair at a time: both entries push to the results branch, and a concurrent push
+      # from the other entry would race it.
       max-parallel: 1
       matrix:
         pair: [raven, gecko]
         include:
           - pair: raven
-            report_path: nightly/report.md
-            state_path: nightly/state.json
+            report_path: published/report.md
+            state_path: published/state.json
           - pair: gecko
-            report_path: nightly/gecko-report.md
-            state_path: nightly/gecko-state.json
+            report_path: published/gecko-report.md
+            state_path: published/gecko-state.json
     steps:
-      # ref: develop, not the default github.sha: for a schedule-triggered run,
-      # github.sha is fixed once for the whole run and shared by both matrix
-      # jobs. With max-parallel: 1 the raven entry runs first and pushes its
-      # own report commit mid-run, advancing develop -- but the gecko entry's
-      # checkout would still resolve to that same stale pre-run sha, making
-      # its own push a guaranteed non-fast-forward rejection. Pinning to the
-      # branch name instead makes each job's checkout fetch develop's actual
-      # current tip at the moment it runs.
       - uses: actions/checkout@v7
-        with:
-          ref: develop
+
+      - name: Fetch the published reports
+        run: |
+          branch=$(scripts/ci/nightly_branch.sh name "$GITHUB_REF_NAME")
+          echo "RESULTS_BRANCH=$branch" >> "$GITHUB_ENV"
+          scripts/ci/nightly_branch.sh fetch "$branch" published
+
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -96,7 +108,7 @@ jobs:
           echo "python_ref=${${{ matrix.pair }}_python_ref}" >> "$GITHUB_OUTPUT"
 
       - id: state
-        name: Has this pair moved since its last run?
+        name: Which revisions to compare, and whether to run this pair
         run: |
           matlab_sha=$(git ls-remote "https://github.com/${{ steps.refs.outputs.matlab_repo }}.git" \
             "refs/heads/${{ steps.refs.outputs.matlab_ref }}" | cut -f1)
@@ -115,15 +127,19 @@ jobs:
           echo "raven_matlab_sha=$raven_matlab_sha" >> "$GITHUB_OUTPUT"
           echo "raven_python_sha=$raven_python_sha" >> "$GITHUB_OUTPUT"
 
-          previous="none none"
+          # What a gecko run depends on. RAVEN and raven-toolbox are part of it: the gecko
+          # scenarios run on both, so a change there can change a gecko result.
+          current="$matlab_sha $python_sha $raven_matlab_sha $raven_python_sha"
+          previous=none
           if [ -f "${{ matrix.state_path }}" ]; then
             previous=$(python -c "
           import json
           state = json.load(open('${{ matrix.state_path }}'))['revisions']
-          print(state.get('${{ matrix.pair }}.matlab', 'none'), state.get('${{ matrix.pair }}.python', 'none'))
+          keys = ('${{ matrix.pair }}.matlab', '${{ matrix.pair }}.python', 'raven.matlab', 'raven.python')
+          print(*(state.get(key, 'none') for key in keys))
           ")
           fi
-          if [ "$previous" = "$matlab_sha $python_sha" ] && [ "${{ inputs.force }}" != "true" ]; then
+          if [ "${{ matrix.pair }}" = gecko ] && [ "$previous" = "$current" ] && [ "${{ inputs.force }}" != "true" ]; then
             echo "unchanged: $previous"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -201,6 +217,11 @@ jobs:
         continue-on-error: true
         run: |
           : > matlab_side.m
+          if [ "${{ matrix.pair }}" = raven ]; then
+            # libSBML and the solver interfaces are downloads, not part of the RAVEN
+            # repository. Without them the scenarios that read SBML have no result.
+            echo "try, addpath(genpath('$PWD/repos/RAVEN')); downloadRavenBinaries(); catch parityErr, fprintf(2, 'parity: binaries of RAVEN: %s\n', parityErr.message); end" >> matlab_side.m
+          fi
           for id in $(parity scenarios --pair ${{ matrix.pair }} | awk 'NR % 2 == 1 {print $1}'); do
             if [ -n "${{ inputs.scenario }}" ] && [ "$id" != "${{ inputs.scenario }}" ]; then
               continue
@@ -244,29 +265,37 @@ jobs:
         if: steps.state.outputs.changed == 'true'
         continue-on-error: true
         run: |
+          extra=()
+          if [ "${{ matrix.pair }}" = raven ]; then
+            extra+=(--ledger)
+          else
+            extra+=(--sha "raven.matlab=${{ steps.state.outputs.raven_matlab_sha }}")
+            extra+=(--sha "raven.python=${{ steps.state.outputs.raven_python_sha }}")
+          fi
+          if [ -n "${{ inputs.scenario }}" ]; then
+            extra+=(--scenario "${{ inputs.scenario }}")
+          fi
+          status=0
           python scripts/nightly_report.py \
             --pair ${{ matrix.pair }} \
             --state "${{ matrix.state_path }}" \
             --report "${{ matrix.report_path }}" \
             --stamp "$(date -u +%Y-%m-%d)" \
-            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --run-url "$RUN_URL" \
             --sha "${{ matrix.pair }}.matlab=${{ steps.state.outputs.matlab_sha }}" \
-            --sha "${{ matrix.pair }}.python=${{ steps.state.outputs.python_sha }}"
+            --sha "${{ matrix.pair }}.python=${{ steps.state.outputs.python_sha }}" \
+            "${extra[@]}" || status=$?
+          cat "${{ matrix.report_path }}" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
 
-      # Committed rather than left as an artefact: an artefact expires and nobody
-      # browses old runs, so a report that lives only there is a report nobody reads.
-      - name: Commit the report
-        if: steps.state.outputs.changed == 'true'
+      # Published on a branch rather than left as an artefact: an artefact expires and
+      # nobody browses old runs. A run of one scenario has no verdict on the others, so it
+      # is not published.
+      - name: Publish the report
+        if: steps.state.outputs.changed == 'true' && inputs.scenario == ''
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nightly/
-          if git diff --cached --quiet; then
-            echo "nothing changed"
-          else
-            git commit -m "nightly: ${{ matrix.pair }} parity report for $(date -u +%Y-%m-%d)"
-            git push
-          fi
+          scripts/ci/nightly_branch.sh publish "$RESULTS_BRANCH" published \
+            "nightly: ${{ matrix.pair }} parity report for $(date -u +%Y-%m-%d)"
 
       # The python-versions job reinstalls the Python side at these exact revisions.
       - name: Record the revisions compared
@@ -286,7 +315,7 @@ jobs:
           name: scenario-results-${{ matrix.pair }}
           path: |
             results/
-            nightly/
+            published/
 
       - name: Fail if the two implementations disagree
         if: steps.state.outputs.changed == 'true' && steps.report.outcome != 'success'
@@ -304,12 +333,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [raven, gecko]
+        pair: [gecko]
         python-version: ["3.11", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: develop
 
       # The artifact exists only when the compare job ran this pair, that is, when
       # one of its sides moved or the run was forced.
@@ -381,19 +408,23 @@ jobs:
             echo "::endgroup::"
           done
 
-      # The report and state are written outside nightly/, so nothing here can be
-      # mistaken for the committed Python 3.12 report.
+      # The report and state are written outside published/, so nothing here can be
+      # mistaken for the published Python 3.12 report.
       - name: Compare against the MATLAB results
         if: steps.matlab.outcome == 'success'
         run: |
           status=0
+          extra=()
+          if [ -n "${{ inputs.scenario }}" ]; then
+            extra+=(--scenario "${{ inputs.scenario }}")
+          fi
           python scripts/nightly_report.py \
             --pair ${{ matrix.pair }} \
             --state "$RUNNER_TEMP/state.json" \
             --report "$RUNNER_TEMP/report.md" \
             --stamp "$(date -u +%Y-%m-%d)" \
             --sha "${{ matrix.pair }}.python=${{ steps.revisions.outputs.python_sha }}" \
-            || status=$?
+            "${extra[@]}" || status=$?
           {
             echo "## ${{ matrix.pair }} on Python ${{ matrix.python-version }}"
             cat "$RUNNER_TEMP/report.md"
@@ -405,3 +436,37 @@ jobs:
         with:
           name: scenario-results-${{ matrix.pair }}-py${{ matrix.python-version }}
           path: results/python/
+
+  # A job of its own, so that a compare job that was cancelled or timed out is reported too.
+  issue:
+    needs: compare
+    if: always() && github.ref == 'refs/heads/develop' && inputs.scenario == ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Fetch the verdicts of this run
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: scenario-results-raven
+          path: compare-artifact
+      - name: Open, update or close the issue
+        run: |
+          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "compare (raven)") | .conclusion][0] // "unknown"')
+          python scripts/nightly_issue.py \
+            --state compare-artifact/published/state.json \
+            --run-url "$RUN_URL" \
+            --conclusion "$conclusion" \
+            --report-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/nightly-results/report.md"

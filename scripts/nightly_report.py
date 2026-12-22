@@ -6,11 +6,16 @@ read, and into the state file the next night compares against.
 
 Run as::
 
-    python scripts/nightly_report.py --state nightly/state.json \
-        --report nightly/report.md --sha raven.matlab=abc123 ...
+    python scripts/nightly_report.py --state published/state.json \
+        --report published/report.md --sha raven.matlab=abc123 ...
 
-Exits 1 if any scenario differs, so the job goes red on real drift rather than
-only on a crash.
+A difference that a scenario lists under ``known_differences`` counts as a match and
+is named in the report. Exits 1 if any scenario differs otherwise or has no result, so
+the job goes red on real drift rather than only on a crash. ``--ledger`` adds the errors
+of ``parity check`` to the report; they do not change the exit code.
+
+The state file holds the revisions and verdicts of this run, the workflow run that
+wrote it, and the date and revisions of the last run in which every scenario matched.
 """
 from __future__ import annotations
 
@@ -21,8 +26,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from parity.check import run_check  # noqa: E402
 from parity.config import load_config  # noqa: E402
-from parity.scenarios import compare_results, list_scenarios, load_scenario  # noqa: E402
+from parity.scenarios import (  # noqa: E402
+    apply_known_differences,
+    compare_results,
+    list_scenarios,
+    load_scenario,
+)
 
 # Enough of a difference list to see what broke; the artefacts hold the rest.
 MAX_SHOWN = 10
@@ -45,15 +56,25 @@ def _verdict(directory: Path, results: Path) -> tuple[str, list, str]:
         json.loads(right.read_text(encoding="utf-8")),
         scenario.tolerance,
     )
-    return ("MATCH" if not differences else "DIFFER"), differences, ""
+    differences, accepted = apply_known_differences(differences, scenario, "python", "matlab")
+    if differences:
+        return "DIFFER", differences, ""
+    return "MATCH", [], f"{len(accepted)} documented difference(s)" if accepted else ""
+
+
+def _last_pass(previous: dict, clean: bool, stamp: str, revisions: dict) -> dict | None:
+    """Date and revisions of the last run in which every scenario matched."""
+    if clean:
+        return {"date": stamp, "revisions": revisions}
+    return previous.get("last_pass")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pair", default="raven")
     parser.add_argument("--results", default="results")
-    parser.add_argument("--state", default="nightly/state.json")
-    parser.add_argument("--report", default="nightly/report.md")
+    parser.add_argument("--state", default="published/state.json")
+    parser.add_argument("--report", default="published/report.md")
     parser.add_argument("--run-url", default="", help="link back to the workflow run")
     parser.add_argument("--stamp", default="", help="UTC date of the run, YYYY-MM-DD")
     parser.add_argument(
@@ -63,6 +84,8 @@ def main(argv: list[str] | None = None) -> int:
         metavar="pair.side=sha",
         help="revision each side was compared at; repeatable",
     )
+    parser.add_argument("--scenario", help="report only this scenario (default: all of the pair)")
+    parser.add_argument("--ledger", action="store_true", help="list the errors of `parity check` in the report")
     args = parser.parse_args(argv)
 
     config = load_config()
@@ -71,10 +94,12 @@ def main(argv: list[str] | None = None) -> int:
 
     rows = []
     for scenario in list_scenarios(config.root / "scenarios", args.pair):
+        if args.scenario and scenario.id != args.scenario:
+            continue
         verdict, differences, note = _verdict(config.root / "scenarios" / scenario.id, results)
         rows.append((scenario, verdict, differences, note))
 
-    clean = all(verdict == "MATCH" for _, verdict, _, _ in rows)
+    clean = bool(rows) and all(verdict == "MATCH" for _, verdict, _, _ in rows)
 
     lines = [
         "# Nightly parity report",
@@ -108,8 +133,15 @@ def main(argv: list[str] | None = None) -> int:
             lines.append(f"  ... and {len(differences) - MAX_SHOWN} more")
         lines.append("```")
 
-    if clean and rows:
-        lines += ["", "Both implementations agree on every scenario."]
+    if clean:
+        lines += ["", "Both implementations agree on every scenario, apart from the documented differences."]
+
+    if args.ledger:
+        errors = run_check(config.pair(args.pair)).errors
+        lines += ["", "## Ledger", ""]
+        lines += [f"- {finding.kind}: `{finding.subject}`: {finding.message}" for finding in errors] or [
+            "Every public function has a row, and every row names functions that exist."
+        ]
 
     report = Path(args.report)
     report.parent.mkdir(parents=True, exist_ok=True)
@@ -117,9 +149,12 @@ def main(argv: list[str] | None = None) -> int:
 
     state = Path(args.state)
     state.parent.mkdir(parents=True, exist_ok=True)
+    previous = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
     state.write_text(
         json.dumps(
             {
+                "run": args.run_url,
+                "last_pass": _last_pass(previous, clean, args.stamp, revisions),
                 "revisions": revisions,
                 "verdicts": {scenario.id: verdict for scenario, verdict, _, _ in rows},
             },
