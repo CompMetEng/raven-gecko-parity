@@ -3,9 +3,9 @@ pair: raven
 description: >-
   fitParameters/fit_parameters on a hand-built model with two fixed input
   reactions (A, B) feeding a single fitted-parameter output (GROWTH). Two
-  input reactions, not one, is the point: SysBioChalmers/RAVEN#742's fix to
-  fitParameters.m (model.ub(xRxnsIndexes)=xValues(i,:), not xValues(i)) only
-  changes behaviour once there is a second xRxns column to read incorrectly.
+  input reactions, not one, is the point: both bounds of every xRxn
+  must come from row i of xValues, and reading the first column only shows
+  with a second xRxns column.
 
 entries:
   - fitParameters
@@ -19,7 +19,7 @@ inputs: {}
 # target, not something either optimizer could land on differently.
 #
 # Data points deliberately use a != b (and one a == b control row) per
-# point: under the unpatched bug, GROWTH's ub read the first (A) column for
+# point: if GROWTH's ub read the first (A) column for
 # every xRxn, so B's fixed value would silently become A's, giving a wrong
 # GROWTH prediction whenever a != b:
 #
@@ -30,9 +30,6 @@ inputs: {}
 #               the bug in every row
 #
 # true k=2, so values_to_fit = [3, 3, 6]. initial_guess=1 for both sides.
-#
-# Verified against SysBioChalmers/RAVEN#742 (open at the time this scenario
-# was written) rather than develop3 directly -- see the ledger row for why.
 tolerance:
   rel: 1.0e-4
   abs: 1.0e-4

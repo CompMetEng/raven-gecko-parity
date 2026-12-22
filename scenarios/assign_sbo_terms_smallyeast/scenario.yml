@@ -47,13 +47,9 @@ inputs:
 #     biomassOUT (a single-reactant reaction, sink by default) is
 #     reclassified to SBO:0000629 by name; ATPX (an ordinary
 #     multi-metabolite reaction) is reclassified to SBO:0000630 by name.
-#   - pseudoreactionSubstrings ('pseudoreaction', 'SLIME rxn') and
-#     onlyLastReactionForPseudo are left at their defaults: no smallYeast
-#     reaction name contains either substring, and the bug-compat flag is
-#     off on both sides by default, so neither path is reachable here.
-#     Not a gap in this scenario --- the substring path has nothing to
-#     exercise on this model, and the bug-compat flag is a yeast-GEM
-#     migration aid neither side turns on unasked.
+#   - pseudoreactionSubstrings ('pseudoreaction', 'SLIME rxn') are left at
+#     their defaults: no smallYeast reaction name contains either substring,
+#     so that path is not reached here.
 #
 # NOT THE SAME ALGORITHM, doesn't matter here: assignSBOterms's transport
 # check (getTransportRxns) flags a reaction whenever the same metabolite

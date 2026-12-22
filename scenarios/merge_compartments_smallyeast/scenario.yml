@@ -75,9 +75,8 @@ inputs:
         - {id: R2, mets: [A_m, X_c], coefficients: [-1, 1], lb: 0, ub: 1000}
         - {id: EX_X, mets: [X_c], coefficients: [-1], lb: -10, ub: 1000}
 
-# Metabolites are compared by id, name and ChEBI annotation. RAVEN groups the
-# copies by metNames, and the Python side is given the same key here rather
-# than its default id-suffix one. Both sides give the merged metabolite the id
+# Metabolites are compared by id, name and ChEBI annotation. Both sides group
+# the copies by name; the Python side is given that key explicitly. Both sides give the merged metabolite the id
 # and the other fields of the copy already in "s" if there is one, otherwise
 # of the copy whose id sorts first, so acetyl-CoA[c] and acetyl-CoA[m] become
 # ACCOA_c on both sides wherever the copies sit in the model. The toy cases

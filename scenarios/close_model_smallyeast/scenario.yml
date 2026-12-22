@@ -50,7 +50,7 @@ inputs:
 # mishandle).
 #
 # What happens to those eight afterwards has NO shared representation to
-# compare. closeModel adds a boundary metabolite per reaction, in a new 'b'
+# compare. closeModel adds boundary metabolites, in a new 'b'
 # compartment, and never touches lb/ub --- confirmed by reading
 # manipulation/closeModel.m, which contains no assignment to either field.
 # close_model leaves metabolites and compartments alone and sets
