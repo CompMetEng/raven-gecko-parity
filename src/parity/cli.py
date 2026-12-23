@@ -13,6 +13,7 @@
     parity prepare            write a scenario's context; print the MATLAB statement
     parity collect            record a result MATLAB wrote elsewhere
     parity compare            diff two scenario result files
+    parity fuzz               compare six functions of the raven pair on generated models
 """
 
 from __future__ import annotations
@@ -391,6 +392,32 @@ def cmd_seeds(args: argparse.Namespace, config: Config) -> int:
     return 1 if failed else 0
 
 
+def cmd_fuzz(args: argparse.Namespace, config: Config) -> int:
+    """Compare the functions of the raven pair on generated models. Needs MATLAB and raven_toolbox."""
+    import tempfile
+
+    import raven_toolbox
+
+    from parity import fuzz
+
+    pair = config.pair("raven")
+    models = [fuzz.generate(seed) for seed in range(args.first, args.first + args.models)]
+    with tempfile.TemporaryDirectory(prefix="parity_fuzz_") as workdir:
+        matlab = fuzz.run_matlab(models, Path(workdir), pair, config.root, args.matlab)
+    counts, reports = fuzz.compare(models, matlab)
+
+    print(f"{len(models)} models from seed {args.first}")
+    print(f"matlab: {pair.matlab.path}\npython: {Path(raven_toolbox.__file__).parent}\n")
+    for function, (_, rule) in fuzz.FUNCTIONS.items():
+        mine = [r for r in reports if r.function == function]
+        print(f"{function:<15} {counts[function, True]} follow the rule, {len(mine)} do not ({rule})")
+        for report in mine[: args.limit]:
+            print(f"    seed {report.seed}: {report.text}")
+        if len(mine) > args.limit:
+            print(f"    ... and {len(mine) - args.limit} more")
+    return 1 if reports else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="parity", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
@@ -494,6 +521,13 @@ def build_parser() -> argparse.ArgumentParser:
     seeds.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3], help="hash seeds (default: 0 1 2 3)")
     seeds.add_argument("--limit", type=int, default=10, help="differences to print per seed")
     seeds.set_defaults(func=cmd_seeds)
+
+    fuzz_cmd = sub.add_parser("fuzz", help="compare six functions of the raven pair on generated models")
+    fuzz_cmd.add_argument("--models", type=int, default=300, help="number of models (default: 300)")
+    fuzz_cmd.add_argument("--first", type=int, default=0, help="first seed (default: 0); one model is --first N --models 1")
+    fuzz_cmd.add_argument("--limit", type=int, default=5, help="reports to print per function (default: 5)")
+    fuzz_cmd.add_argument("--matlab", default="matlab", help="MATLAB executable (default: matlab)")
+    fuzz_cmd.set_defaults(func=cmd_fuzz)
 
     compare = sub.add_parser("compare", help="diff two scenario result files")
     compare.add_argument("left")

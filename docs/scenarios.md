@@ -167,6 +167,24 @@ included.
 addpath(genpath('<RAVEN>')); addpath(genpath('<GECKO>'))
 ```
 
+## Generated models
+
+`parity fuzz` runs six functions of the raven pair on random models of 4 to 13 reactions and compares the two sides: `convertToIrrev`, `sortModel`, `expandModel`, `contractModel`, `mergeLinear` and `removeGenes`. It needs `matlab` on PATH and raven_toolbox in the environment.
+
+```bash
+parity fuzz                              # 300 models, seeds 0 to 299
+parity fuzz --first 1000 --models 3000   # other models
+parity fuzz --first 23 --models 1        # one model of a report again
+```
+
+Each function has one rule. All six give the same reactions, stoichiometry, bounds, objective and gene rules on both sides, where gene rules are compared by their meaning. `convertToIrrev`, `sortModel` and `mergeLinear` also keep the optimum of the model, which finds an error that both sides share.
+
+- `mergeLinear` removes a group of reactions that cancel to an empty reaction. The optimum of that loop is added before the comparison.
+- For a model without a solution, `merge_linear` may raise `ValueError` where `mergeLinear` returns crossed bounds.
+- `contractModel` gives merged reactions the widest bounds and the largest objective coefficient, so the optimum can change.
+
+The command is started by hand after a change to one of these functions, and has no schedule, because a person has to judge each report. A report that is an error becomes a test in the toolbox concerned. A report that is not an error becomes a case of the rule in `src/parity/fuzz.py`.
+
 ## What to cover
 
 The places where the numbers matter and the algorithms are intricate: ftINIT, gap-filling,
