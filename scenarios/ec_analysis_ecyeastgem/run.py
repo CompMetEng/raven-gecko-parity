@@ -205,7 +205,8 @@ def _fseof(model, inputs) -> dict:
         n_steps=int(inputs["fseof_steps"]),
         bio_rxn=str(inputs["bio_rxn"]),
     )
-    ranked = [str(row.reaction) for row in result.targets.itertuples()]
+    skip = set(inputs["fseof_not_compared"])
+    ranked = [str(row.reaction) for row in result.targets.itertuples() if str(row.reaction) not in skip]
     return {
         "enforced_levels": [num(v) for v in result.enforced],
         "targets": sorted(ranked),
