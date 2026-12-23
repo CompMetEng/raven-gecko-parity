@@ -5,9 +5,9 @@ name: raven-scenarios
 # the job summary and the results are an artefact.
 #
 # RAVEN and raven-toolbox call this workflow for their pull requests (workflow_call), with the
-# revision under test for their own side and develop for the other side. A change that needs
-# both sides is compared by starting the workflow by hand with a branch of each repository
-# (workflow_dispatch).
+# revision under test for their own side. The other side is the branch with the same name as that
+# of the pull request when there is one, and develop otherwise. Two branches with different names
+# are compared by starting the workflow by hand (workflow_dispatch).
 #
 # The scripts and the scenarios are those of develop, or of the branch that a run by hand is
 # started from.
@@ -50,15 +50,27 @@ jobs:
         with:
           repository: CompMetEng/raven-gecko-parity
           ref: ${{ github.repository == 'CompMetEng/raven-gecko-parity' && github.ref || 'develop' }}
+      # github.head_ref is the branch of the pull request of the caller, and empty in a run by hand.
+      - name: Choose the revisions
+        id: refs
+        env:
+          BRANCH: ${{ github.head_ref }}
+          RAVEN_REF: ${{ inputs.raven-ref }}
+          TOOLBOX_REF: ${{ inputs.raven-toolbox-ref }}
+        run: |
+          raven=$(scripts/ci/matching_branch.sh https://github.com/CompMetEng/RAVEN "$RAVEN_REF" "$BRANCH")
+          toolbox=$(scripts/ci/matching_branch.sh https://github.com/CompMetEng/raven-toolbox "$TOOLBOX_REF" "$BRANCH")
+          echo "raven=$raven" >> "$GITHUB_OUTPUT"
+          echo "toolbox=$toolbox" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: CompMetEng/RAVEN
-          ref: ${{ inputs.raven-ref }}
+          ref: ${{ steps.refs.outputs.raven }}
           path: repos/RAVEN
       - uses: actions/checkout@v7
         with:
           repository: CompMetEng/raven-toolbox
-          ref: ${{ inputs.raven-toolbox-ref }}
+          ref: ${{ steps.refs.outputs.toolbox }}
           path: repos/raven-toolbox
 
       - uses: actions/setup-python@v7
