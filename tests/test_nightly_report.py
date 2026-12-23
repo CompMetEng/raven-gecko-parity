@@ -162,3 +162,13 @@ def test_ledger_errors_are_listed_and_do_not_fail_the_run(workspace: Path, monke
     code, report = run(workspace, "--ledger")
     assert code == 0
     assert "- uncovered: `newFunction`: has no ledger entry" in report
+
+
+def test_a_title_replaces_the_heading_of_the_published_report(workspace: Path):
+    """The revisions of a pull request are not the tip of the branch in parity.toml."""
+    result(workspace, "python", 1.0)
+    result(workspace, "matlab", 1.0)
+    _, report = run(workspace, "--title", "Pull request", "--sha", "demo.matlab=abcdef1234567890")
+    assert report.startswith("# Pull request\n")
+    assert "nightly" not in report
+    assert "- org/DEMO `abcdef123456`" in report
