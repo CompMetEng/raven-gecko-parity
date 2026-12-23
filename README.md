@@ -273,7 +273,7 @@ RAVEN's plain-GEM writers
 ([raven-gecko-parity#6](https://github.com/CompMetEng/raven-gecko-parity/issues/6)), one
 layer down. All thirteen above run on ecTestGEM, GECKO's own 7-reaction unit-test model; one more,
 `ec_model_full_yeastgem`, runs the same `makeEcModel` + BRENDA kcat-assignment pipeline on the
-real yeast-GEM model (4102 conventional reactions) instead, in its own weekly workflow
+real yeast-GEM model (4105 conventional reactions) instead, in its own weekly workflow
 (`gecko-genome-scale.yml`) rather than the nightly. It found and fixed two real MATLAB bugs
 that no fixture small enough to write by hand could have reached --- `sigmaFitter.m` returning
 a model sized for the wrong sigma

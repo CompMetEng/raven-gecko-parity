@@ -2,9 +2,7 @@ function results = ec_model_full_yeastgem(ctx)
 % MATLAB side of the genome-scale ecModel pipeline scenario (Tier 4).
 %
 % Runs the full non-DLKcat pipeline on GECKO's own yeast-GEM tutorial model. See
-% scenario.yml for why DLKcat is out of scope. Unlike the Python side, no
-% eccodes or BRENDA-format workaround is needed here: readYAMLmodel and
-% loadBRENDAdata.m already read yeast-GEM.yml and GECKO's own BRENDA files natively.
+% scenario.yml for why DLKcat is out of scope.
 
 previousSolver = getpref('RAVEN', 'solver', '');
 restoreSolver = onCleanup(@() restore_solver(previousSolver));
@@ -19,7 +17,7 @@ results.expansion.conv_counts = struct( ...
     'genes', numel(model.genes));
 
 ecModel = makeEcModel(model, false, adapter);
-ecModel = getECfromGEM(ecModel);
+ecModel = getECfromDatabase(ecModel, 'modelAdapter', adapter);
 
 results.expansion.ec_counts = struct( ...
     'ec_rxns', numel(ecModel.ec.rxns), ...

@@ -50,3 +50,10 @@ inputs:
 tolerance:
   rel: 1.0e-9
   abs: 1.0e-12
+
+known_differences:
+- path: results.projects.no_toml.rows
+  python: 3
+  matlab: 4
+  why: The adapter class of a GECKO 3 project is a MATLAB classdef, which only upgradeGECKOproject can evaluate and
+    convert. upgrade_project lists the adapter 'by hand' and does not list the step that sets project_format.

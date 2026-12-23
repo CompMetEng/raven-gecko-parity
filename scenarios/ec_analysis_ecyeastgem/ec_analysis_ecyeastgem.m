@@ -214,6 +214,7 @@ m = fresh(inputs, adapter);
 fseof = ecFSEOF(m, char(inputs.fseof_target), char(inputs.c_source), ...
     'nSteps', double(inputs.fseof_steps), 'modelAdapter', adapter);
 allTargets = [fseof.rxnTargets(:,1); fseof.transportTargets(:,1)];
+allTargets = allTargets(~ismember(allTargets, cellstr(inputs.fseof_not_compared)));
 levels = reshape(double(fseof.alpha), 1, []);
 enforced = cell(1, numel(levels));
 for k = 1:numel(levels)

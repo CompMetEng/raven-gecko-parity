@@ -1,7 +1,7 @@
 id: ec_model_full_yeastgem
 pair: gecko
 description: >-
-  Tier 4: the full ecModel-building pipeline (makeEcModel, getECfromGEM,
+  Tier 4: the full ecModel-building pipeline (makeEcModel, getECfromDatabase,
   fuzzyKcatMatching, assignKcatValues, applyKcatConstraints, setProtPoolSize)
   run at real genome scale on GECKO's own yeast-GEM tutorial model, rather
   than the 7-reaction ecTestGEM fixture every other scenario in this pair
@@ -9,7 +9,7 @@ description: >-
 
 entries:
   - makeEcModel
-  - getECfromGEM
+  - getECfromDatabase
   - fuzzyKcatMatching
   - assignKcatValues
   - applyKcatConstraints
@@ -19,7 +19,7 @@ entries:
 # for. nightly.yml runs it with the other scenarios, and
 # .github/workflows/gecko-genome-scale.yml runs it weekly on its own. ecTestGEM proves the functions agree on
 # every behaviour MATLAB itself pins down; it does not prove they agree on yeast-GEM,
-# where 4102 conventional reactions and a 30000-row BRENDA snapshot leave a divergence
+# where 4105 conventional reactions and a 30000-row BRENDA snapshot leave a divergence
 # nowhere to hide the way 7 reactions do.
 #
 # DLKcat is deliberately out of scope: it is a separate neural-network tool (its own
@@ -43,18 +43,11 @@ inputs:
   # other scenario in this pair, since setProtPoolSize's caller conventionally expects
   # one configured even when it is never invoked.
 
-# geckopy's fill_eccodes_from_gem reads model.reactions[i].annotation['ec-code'], a
-# cobrapy convention; cobra.io.load_yaml_model (what load_conventional_gem calls for a
-# .yml file) does not populate that field from yeast-GEM.yml's own `eccodes` reaction
-# key --- confirmed by direct execution: reaction.annotation and reaction.notes are both
-# empty of it. RAVEN's readYAMLmodel populates model.eccodes (its own top-level array)
-# from the same field natively; MATLAB's getECfromGEM.m needs no workaround. The Python
-# side of this scenario reads yeast-GEM.yml a second time with a plain YAML parse
-# (PyYAML's built-in `!!omap` handling; no additional dependency) to recover the
-# `eccodes` list per reaction id and writes it into `reaction.annotation['ec-code']`
-# before make_ec_model runs --- restoring parity input, not working around a divergence
-# in what is being compared.
-
+# The EC numbers come from data/uniprot.tsv and data/kegg.tsv of the tutorial project, as in the
+# tutorial itself. yeast-GEM.yml has none: yeast-GEM keeps them in model/reactions.tsv.
+# getECfromGEM and fill_eccodes_from_gem are covered by enzyme_annotation_ectestgem and
+# ec_model_build_yarrowia.
+#
 # GECKO does not ship BRENDA data: fetchBrendaAsset downloads the toolbox-assets release
 # brenda-2026.1-1 into databases/brenda-2026.1-1 on first use, the same kcat.tsv / mw.tsv /
 # sa.tsv files that geckopy's load_brenda_data reads. databases_dir names GECKO's databases
