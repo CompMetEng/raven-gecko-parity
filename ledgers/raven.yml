@@ -1145,6 +1145,9 @@ entries:
       merge_linear_toy and init_merge_linear_smallyeast compare the group id of every reaction. Both sides mark the
       reaction flipped in a later merge pass as reversed by its id (merge_linear_toy, case ml_late_flip, where R4 is
       flipped in the second pass, after R2 was removed in the first, and is the only reversed reaction).
+      A group whose metabolites all cancel (a closed loop) is removed on both sides, with its part of the objective.
+      Python takes a reaction as reversible when lower_bound < 0 < upper_bound, RAVEN reads the rev field. For a model
+      without a solution the merged bounds can cross; RAVEN returns that model and Python raises ValueError.
   - matlab: mergeModels
     python: raven_toolbox.manipulation.merge_models
     status: parity

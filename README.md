@@ -161,6 +161,9 @@ Scenarios are for the places where the numbers matter --- ftINIT, gap-filling, l
 kcat matching, protein pool limits. Do not try to cover everything, and do not diff MATLAB
 against Python at line level.
 
+`parity fuzz` compares six functions of the raven pair on generated models; see
+[docs/scenarios.md](docs/scenarios.md#generated-models).
+
 Thirty-four cover the raven pair today, over forty-three `parity` rows; `parity scenarios` lists
 them with what each one claims to cover. Twenty-nine agree. Five report a difference on purpose, each with an open question
 behind it: `yaml_roundtrip_smallyeast` (the two YAML writers preserve the same model but do not
