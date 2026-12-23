@@ -1,0 +1,128 @@
+name: raven-scenarios
+
+# Runs the scenarios of the raven pair for one revision of RAVEN and one of raven-toolbox,
+# and fails when a scenario differs or has no result. Nothing is published: the report is in
+# the job summary and the results are an artefact.
+#
+# RAVEN and raven-toolbox call this workflow for their pull requests (workflow_call), with the
+# revision under test for their own side and develop for the other side. A change that needs
+# both sides is compared by starting the workflow by hand with a branch of each repository
+# (workflow_dispatch).
+#
+# The scripts and the scenarios are those of develop, or of the branch that a run by hand is
+# started from.
+
+on:
+  workflow_call:
+    inputs:
+      raven-ref:
+        description: "Branch, tag or commit of RAVEN"
+        type: string
+        default: develop
+      raven-toolbox-ref:
+        description: "Branch, tag or commit of raven-toolbox"
+        type: string
+        default: develop
+    secrets:
+      GUROBI_EDUARD:
+        description: "Gurobi WLS licence file"
+        required: true
+  workflow_dispatch:
+    inputs:
+      raven-ref:
+        description: "Branch, tag or commit of RAVEN"
+        default: develop
+      raven-toolbox-ref:
+        description: "Branch, tag or commit of raven-toolbox"
+        default: develop
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: RAVEN and raven-toolbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # In a called workflow the github context is that of the caller, so the repository is named.
+      - uses: actions/checkout@v7
+        with:
+          repository: CompMetEng/raven-gecko-parity
+          ref: ${{ github.repository == 'CompMetEng/raven-gecko-parity' && github.ref || 'develop' }}
+      - uses: actions/checkout@v7
+        with:
+          repository: CompMetEng/RAVEN
+          ref: ${{ inputs.raven-ref }}
+          path: repos/RAVEN
+      - uses: actions/checkout@v7
+        with:
+          repository: CompMetEng/raven-toolbox
+          ref: ${{ inputs.raven-toolbox-ref }}
+          path: repos/raven-toolbox
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install parity and raven-toolbox
+        run: |
+          pip install -e .
+          scripts/ci/install_python_side.sh raven
+
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024b
+
+      - name: Gurobi licence
+        env:
+          LICENCE_FILE: ${{ secrets.GUROBI_EDUARD }}
+        run: scripts/ci/gurobi_licence.sh
+
+      # The MATLAB interface of Gurobi is only in the full distribution.
+      - name: Install the MATLAB interface of Gurobi
+        run: |
+          curl -fsSL https://packages.gurobi.com/13.0/gurobi13.0.3_linux64.tar.gz | tar -xz
+          echo "LD_LIBRARY_PATH=$PWD/gurobi1303/linux64/lib:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          echo "MATLABPATH=$PWD/gurobi1303/linux64/matlab" >> "$GITHUB_ENV"
+
+      # A scenario that fails has no result file, and the report shows it as ERROR.
+      - name: Run the Python side, and stage the MATLAB side
+        run: |
+          echo "try, addpath(genpath('$PWD/repos/RAVEN')); downloadRavenBinaries(); catch parityErr, fprintf(2, 'parity: binaries of RAVEN: %s\n', parityErr.message); end" > matlab_side.m
+          for id in $(parity scenarios --pair raven | awk 'NR % 2 == 1 {print $1}'); do
+            echo "::group::$id"
+            parity run "$id" --impl python || echo "::warning::$id failed on python"
+            parity prepare "$id" --guard >> matlab_side.m || echo "::warning::$id not prepared"
+            echo "::endgroup::"
+          done
+
+      # The licence of setup-matlab for public repositories covers only MATLAB that is started
+      # by this action.
+      - name: Run the MATLAB side
+        continue-on-error: true
+        uses: matlab-actions/run-command@v3
+        with:
+          command: "run('matlab_side.m')"
+
+      - name: Compare
+        run: |
+          for id in $(parity scenarios --pair raven | awk 'NR % 2 == 1 {print $1}'); do
+            parity collect "$id" || echo "::warning::$id produced no matlab result"
+          done
+          status=0
+          python scripts/nightly_report.py \
+            --pair raven \
+            --state "$RUNNER_TEMP/state.json" \
+            --report "$RUNNER_TEMP/report.md" \
+            --title "RAVEN and raven-toolbox" \
+            --stamp "$(date -u +%Y-%m-%d)" \
+            --sha "raven.matlab=$(git -C repos/RAVEN rev-parse HEAD)" \
+            --sha "raven.python=$(git -C repos/raven-toolbox rev-parse HEAD)" || status=$?
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scenario-results
+          path: results/

@@ -355,7 +355,19 @@ RAVEN on the MATLAB path and geckopy depends on raven-toolbox, so both are check
 raven-toolbox installed from that checkout before geckopy, rather than letting geckopy's own
 metadata pull a revision this repo never recorded.
 
-Both take the branch to compare from `parity.toml`, not from each repo's default:
+`raven-scenarios.yml` runs the scenarios of the raven pair for one revision of RAVEN and one of
+raven-toolbox. Both repositories call it for their pull requests to `develop`, with the revision
+of the pull request for their own side and `develop` for the other side. It publishes nothing;
+the report is in the job summary. It is not a required check: a pull request that changes both
+sides on purpose fails until the other side has the change. Such a pair of branches is compared
+by hand:
+
+```bash
+gh workflow run raven-scenarios.yml -R CompMetEng/raven-gecko-parity \
+  -f raven-ref=<branch of RAVEN> -f raven-toolbox-ref=<branch of raven-toolbox>
+```
+
+The nightly entries take the branch to compare from `parity.toml`, not from each repo's default:
 
 ```bash
 parity refs
