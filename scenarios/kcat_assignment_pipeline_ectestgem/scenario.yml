@@ -19,8 +19,8 @@ description: >-
 # Cases that agree: ec.source reads 'brenda (wc=0, origin=1)' on both sides for a value chosen from
 # brenda.tsv, and kcat, spread, candidates and the combine stage agree; kcatAssignmentConfig / kcat_assignment_config raise for a capitalised criteria,
 # an empty preset and a stage whose sources is a string; ecTreeEstimate and ECTree raise for k = NaN;
-# an empty ec_rxns list selects no reaction in kcatsFromECTree and kcats_from_ec_tree, and a repeated
-# reaction gives one row; a source file named by database_top and database_bottom is one list.
+# an ec_rxns list that is given and empty raises in kcatsFromECTree and kcats_from_ec_tree, and a
+# repeated reaction gives one row; a source file named by database_top and database_bottom is one list.
 
 entries:
   - kcatAssignmentConfig
