@@ -4,7 +4,8 @@ description: >-
   setExchangeBounds on a hand-written model with exchange reactions for three extracellular metabolites and a sink
   reaction on a cytosolic one. Cases cover the default (every exchanged metabolite), metabolites given by name
   (case-insensitive) and by id, one bound per metabolite, closeOthers off, a metabolite that is absent or not
-  exchanged, mediaOnly with the sink, and a model whose exchange reactions point in different directions.
+  exchanged, mediaOnly with the sink, a model whose exchange reactions point in different directions, and a model
+  with the protein pool exchange of an ecModel, which closeOthers keeps open.
 
 entries:
   - setExchangeBounds
@@ -16,6 +17,7 @@ inputs:
   - {id: B_e, name: O2, compartment: e}
   - {id: D_e, name: Ethanol, compartment: e}
   - {id: C_c, name: Pyruvate, compartment: c}
+  - {id: prot_pool, name: prot_pool, compartment: c}
   reactions_base: &base
   - {id: EX_A, lb: -1000, ub: 1000, stoichiometry: [{met: A_e, coefficient: -1}]}
   - {id: EX_B, lb: -1000, ub: 1000, stoichiometry: [{met: B_e, coefficient: -1}]}
@@ -27,6 +29,11 @@ inputs:
   - {id: EX_A, lb: -1000, ub: 1000, stoichiometry: [{met: A_e, coefficient: -1}]}
   - {id: EX_D, lb: -1000, ub: 1000, stoichiometry: [{met: D_e, coefficient: 1}]}
   - {id: R2, lb: 0, ub: 1000, stoichiometry: [{met: A_e, coefficient: -1}, {met: D_e, coefficient: 1}]}
+  reactions_pool: &pool
+  - {id: EX_A, lb: -1000, ub: 1000, stoichiometry: [{met: A_e, coefficient: -1}]}
+  - {id: EX_B, lb: -1000, ub: 1000, stoichiometry: [{met: B_e, coefficient: -1}]}
+  - {id: prot_pool_exchange, lb: 0, ub: 125, stoichiometry: [{met: prot_pool, coefficient: 1}]}
+  - {id: R3, lb: 0, ub: 1000, stoichiometry: [{met: A_e, coefficient: -1}, {met: prot_pool, coefficient: -1}, {met: B_e, coefficient: 1}]}
   cases:
   - {name: all_default, reactions: *base, mets: null, lb: null, ub: null, close_others: true, media_only: false}
   - {name: all_given_bounds, reactions: *base, mets: null, lb: -5, ub: 7, close_others: true, media_only: false}
@@ -36,3 +43,5 @@ inputs:
   - {name: unused_metabolites, reactions: *base, mets: [A_e, nothing, C_c], lb: -10, ub: 1000, close_others: true, media_only: false}
   - {name: media_only, reactions: *base, mets: [A_e], lb: -10, ub: 1000, close_others: true, media_only: true}
   - {name: mixed_directions, reactions: *mixed, mets: [A_e], lb: -10, ub: 1000, close_others: true, media_only: false}
+  - {name: protein_pool, reactions: *pool, mets: [A_e], lb: -10, ub: 1000, close_others: true, media_only: false}
+  - {name: protein_pool_selected, reactions: *pool, mets: [prot_pool], lb: 0, ub: 50, close_others: true, media_only: false}
