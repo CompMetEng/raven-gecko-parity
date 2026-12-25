@@ -4,7 +4,7 @@ description: >-
   Edge cases of the proteomics relaxation functions on ecTestGEM: flexibilizeEnzConcs when an
   upper bound of R1 caps growth below the target, when a usage bound is already above the relaxed
   value and when the start is infeasible; relaxProteomicsGreedy with two enzymes that bind at
-  once and with an empty candidate set; constrainEnzConcs with a prior lower bound on a usage
+  once, with an empty candidate set and with a target that no relaxation reaches; constrainEnzConcs with a prior lower bound on a usage
   reaction and with a negative concentration.
 
 entries:
@@ -29,6 +29,8 @@ inputs:
   iter_per_enzyme: 5
   # Above the growth of the constrained model (2.253), so P5 has to be relaxed to reach it.
   relax_target: 2.5
+  # No relaxation reaches this growth.
+  relax_target_out_of_reach: 1.0e+6
   # For the case in which P5's usage bound starts at 10 times its concentration.
   exp_growth_high: 30.0
 
@@ -56,6 +58,8 @@ tolerance:
 #   relax_control: both sides relax P5 and reach the same growth.
 #   relax_empty_enzyme_set: both sides treat an empty set as no candidates and return
 #     converged=false.
+#   relax_target_out_of_reach: both sides stop when no remaining enzyme bound limits growth, with
+#     P4 and P5 relaxed, the bound of P1 unchanged, the same growth and converged=false.
 #   relax_tied_enzymes: the final set (P4 and P5), the final growth, convergence and the number of
 #     steps are the same. Which enzyme is relaxed first follows the dual solution of the LP, which
 #     is not unique here (geckopy on Gurobi relaxes P5 first, MATLAB P4 first, geckopy on scipy P4

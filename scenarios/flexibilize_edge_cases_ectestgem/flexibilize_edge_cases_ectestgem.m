@@ -20,6 +20,7 @@ results.constrain_negative_concentration = run_case(@() negative_conc_case(ctx))
 results.relax_control = run_case(@() relax_case(ctx, 'control'));
 results.relax_tied_enzymes = run_case(@() relax_case(ctx, 'tied'));
 results.relax_empty_enzyme_set = run_case(@() relax_case(ctx, 'empty'));
+results.relax_target_out_of_reach = run_case(@() relax_case(ctx, 'unreachable'));
 
 end
 
@@ -94,11 +95,15 @@ if strcmp(kind, 'tied')
     target = 1.5 * s.f;
 elseif strcmp(kind, 'empty')
     args = {'enzymeSet', {}};
+elseif strcmp(kind, 'unreachable')
+    target = double(inputs.relax_target_out_of_reach);
+    % A bound that does not limit growth.
+    m = setParam(m, 'ub', 'usage_prot_P1', 1);
 end
 result = relaxProteomicsGreedy(m, 'minimalGrowth', target, args{:});
 relaxed = sort(fieldnames(result.relaxed));
 nTrace = numel(result.trace);
-if strcmp(kind, 'tied')
+if any(strcmp(kind, {'tied', 'unreachable'}))
     % Which enzyme is relaxed first follows the dual solution of the LP, so only the
     % outcome of the loop is recorded.
     out = struct('relaxed', {reshape(relaxed, 1, [])}, 'final_growth', num(result.finalGrowth), ...

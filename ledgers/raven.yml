@@ -1606,11 +1606,11 @@ entries:
     notes: 'cobra''s model.medium covers the common single-direction, close-the-rest use case, but not
       everything setExchangeBounds does: independent lb and ub per metabolite (medium is reaction-id-keyed
       and sets only whichever one bound is "active" for that reaction, from a single scalar), the mediaOnly
-      compartment filter, or the cross-reaction direction-consistency check that auto-disables closeOthers
-      with a warning when exchanges are inconsistently oriented. set_exchange_bounds matches metabolites
-      against the model''s exchanged set by id or name, reports unused ones, and replicates the
-      direction-consistency check and the mediaOnly filter (via model.compartments, matching a compartment
-      named "extracellular"). Both sides warn when a metabolite is in more than one exchange reaction.'
+      compartment filter, or closeOthers for exchange reactions written in different directions. Both sides
+      close each other exchange reaction by the sign of its own coefficient, and keep the exchange reaction
+      of prot_pool open unless that metabolite is selected. set_exchange_bounds matches metabolites
+      against the model''s exchanged set by id or name, reports unused ones, and replicates the mediaOnly
+      filter (via model.compartments, matching a compartment named "extracellular"). Both sides warn when a metabolite is in more than one exchange reaction.'
   - matlab: setGAM
     python: raven_toolbox.biomass.set_gam
     status: parity
