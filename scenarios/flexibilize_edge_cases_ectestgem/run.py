@@ -238,4 +238,11 @@ def run(ctx):
     cases["relax_empty_enzyme_set"] = run_case(
         lambda: _relax(build(inputs), minimal_growth=float(inputs["relax_target"]), enzyme_set=set()))
 
+    def relax_out_of_reach():
+        m = build(inputs)
+        # A bound that does not limit growth.
+        m.reactions.get_by_id("usage_prot_P1").upper_bound = 1
+        return _relax(m, ordered=False, minimal_growth=float(inputs["relax_target_out_of_reach"]))
+    cases["relax_target_out_of_reach"] = run_case(relax_out_of_reach)
+
     return cases
