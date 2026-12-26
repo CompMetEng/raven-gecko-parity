@@ -9,33 +9,46 @@ setRavenSolver(char(ctx.inputs.matlab_solver));
 inputs = ctx.inputs;
 adapter = ModelAdapterManager.getAdapter(inputs.adapter_matlab);
 
+% The model is read outside run_case: a model that cannot be read stops the scenario.
+model = read_model(inputs, adapter);
+
 results = struct();
-results.default = run_case(@() tune_case(inputs, adapter, double(inputs.desired_growth), [], {}));
+results.default = run_case(@() tune_case(model, inputs, adapter, double(inputs.desired_growth), [], {}));
 if ~results.default.raised
     first = strsplit(results.default.value.tuned{1}.enzymes, ';');
     first = first{1};
-    results.ignore_first = run_case(@() ignore_case(inputs, adapter, first));
+    results.ignore_first = run_case(@() ignore_case(model, inputs, adapter, first));
 else
     results.ignore_first = struct('raised', true, 'value', struct());
 end
-results.low_growth_fold_2 = run_case(@() tune_case(inputs, adapter, double(inputs.desired_growth_low), ...
+results.low_growth_fold_2 = run_case(@() tune_case(model, inputs, adapter, ...
+    double(inputs.desired_growth_low), ...
     double(inputs.fold_change_low), {}));
-results.sigma_fitter = run_case(@() sigma_case(inputs, adapter));
+results.sigma_fitter = run_case(@() sigma_case(model, inputs, adapter));
 
 end
 
 
-function ecModel = fresh(inputs, adapter)
+function ecModel = read_model(inputs, adapter)
 % The model before tuning with glucose uptake open and the pool as the adapter sets it.
-ecModel = loadEcModel(char(inputs.model_file), adapter);
+% loadEcModel reads <adapter path>/models/<filename>; ModelAdapter is a value class, so the
+% path of the copy does not change the adapter of the caller.
+workdir = tempname;
+modelsDir = fullfile(workdir, 'models');
+mkdir(modelsDir);
+cleanup = onCleanup(@() rmdir(workdir, 's'));
+gunzip(char(inputs.model_gz), modelsDir);
+[~, modelName] = fileparts(char(inputs.model_gz));
+ioAdapter = adapter;
+ioAdapter.params.path = workdir;
+ecModel = loadEcModel(modelName, ioAdapter);
 ecModel.lb(strcmp(ecModel.rxns, char(inputs.c_source))) = -1000;
 ecModel.c = double(strcmp(ecModel.rxns, char(inputs.bio_rxn)));
 ecModel = setProtPoolSize(ecModel, [], [], [], adapter);
 end
 
 
-function out = tune_case(inputs, adapter, growth, fold, ignore)
-model = fresh(inputs, adapter);
+function out = tune_case(model, inputs, adapter, growth, fold, ignore)
 base = solveLP(model);
 args = {'desiredGrowthRate', growth, 'modelAdapter', adapter, 'verbose', false};
 if ~isempty(fold)
@@ -50,8 +63,8 @@ out.base_growth = num(base.f);
 end
 
 
-function out = ignore_case(inputs, adapter, first)
-out = tune_case(inputs, adapter, double(inputs.desired_growth), [], {first});
+function out = ignore_case(model, inputs, adapter, first)
+out = tune_case(model, inputs, adapter, double(inputs.desired_growth), [], {first});
 out.ignored = first;
 end
 
@@ -72,8 +85,7 @@ out = struct('tuned', {tuned}, 'final_growth', num(sol.f), ...
 end
 
 
-function out = sigma_case(inputs, adapter)
-model = fresh(inputs, adapter);
+function out = sigma_case(model, inputs, adapter)
 [fitted, sigma] = sigmaFitter(model, 'growthRate', double(inputs.sigma_growth_rate), ...
     'Ptot', double(inputs.sigma_p_tot), 'f', double(inputs.sigma_f), ...
     'makePlot', false, 'modelAdapter', adapter);
