@@ -1,0 +1,107 @@
+!!omap
+- metaData: !!omap
+  - id: KEGG
+  - name: blankName
+  - date: "2026-12-26"
+- metabolites:
+  - !!omap
+    - id: C00002
+    - name: ATP
+    - compartment: s
+  - !!omap
+    - id: C00008
+    - name: ADP
+    - compartment: s
+  - !!omap
+    - id: C00009
+    - name: Orthophosphate
+    - compartment: s
+  - !!omap
+    - id: C00001
+    - name: H2O
+    - compartment: s
+  - !!omap
+    - id: C00149
+    - name: (S)-Malate
+    - compartment: s
+  - !!omap
+    - id: C00122
+    - name: Fumarate
+    - compartment: s
+  - !!omap
+    - id: C00084
+    - name: Acetaldehyde
+    - compartment: s
+  - !!omap
+    - id: C00003
+    - name: NAD+
+    - compartment: s
+  - !!omap
+    - id: C00004
+    - name: NADH
+    - compartment: s
+  - !!omap
+    - id: C00469
+    - name: Ethanol
+    - compartment: s
+  - !!omap
+    - id: C00080
+    - name: H+
+    - compartment: s
+  - !!omap
+    - id: C99999
+    - name: unknown
+    - compartment: s
+- reactions:
+  - !!omap
+    - id: R01082
+    - name: R01082
+    - metabolites: !!omap
+      - C00122: 1.0
+      - C00149: -1.0
+    - lower_bound: -1000.0
+    - upper_bound: 1000.0
+    - gene_reaction_rule: k1
+  - !!omap
+    - id: R00754
+    - name: R00754
+    - metabolites: !!omap
+      - C00003: -1.0
+      - C00004: 1.0
+      - C00080: 1.0
+      - C00084: 1.0
+      - C00469: -1.0
+    - lower_bound: -1000.0
+    - upper_bound: 1000.0
+    - gene_reaction_rule: k2 or k3
+  - !!omap
+    - id: R00086
+    - name: R00086
+    - metabolites: !!omap
+      - C00001: -1.0
+      - C00002: -1.0
+      - C00008: 1.0
+      - C00009: 1.0
+    - lower_bound: -1000.0
+    - upper_bound: 1000.0
+    - gene_reaction_rule: k3
+  - !!omap
+    - id: R99999
+    - name: R99999
+    - metabolites: !!omap
+      - C00002: -1.0
+      - C99999: 1.0
+    - lower_bound: -1000.0
+    - upper_bound: 1000.0
+    - gene_reaction_rule: k4
+- genes:
+  - !!omap
+    - id: k1
+  - !!omap
+    - id: k3
+  - !!omap
+    - id: k2
+  - !!omap
+    - id: k4
+- compartments: !!omap
+  - s: System

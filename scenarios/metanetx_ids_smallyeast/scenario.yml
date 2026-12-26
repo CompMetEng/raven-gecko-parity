@@ -1,0 +1,25 @@
+id: metanetx_ids_smallyeast
+pair: raven
+description: >-
+  MetaNetX ids of smallYeast with the synthetic MNXref tables of the test suites, the translation of
+  identifiers, and four KEGG reactions rewritten with the metabolites of smallYeast.
+
+entries:
+  - loadMNXref
+  - mapIDsViaMNXref
+  - assignMetaNetXIDs
+  - mapKEGGToModel
+
+inputs:
+  model: "{matlab_repo}/tutorials/data/models/smallYeast.yml"
+  # The two repositories have the same tables
+  matlab_tables: "{matlab_repo}/tests/function_tests/test_data/mnxref"
+  python_tables: "{python_repo}/tests/data/mnxref"
+  kegg_model: "{scenario_dir}/kegg.yml"
+
+tolerance:
+  rel: 1.0e-9
+  abs: 1.0e-12
+
+# smallYeast has no H+ and no H2O, so R00086 and R00754 are partly mapped. The KEGG model has
+# R01082 without H2O, as smallYeast has it, so that one reaction is a duplicate.

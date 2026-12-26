@@ -111,6 +111,17 @@ entries:
     status: parity
     notes: >-
       Functionality-constrained compartment assignment: flux-free placement MILP certified by a real FBA, plus optional gap-fill coupling and flux-gated multi-localisation. RAVEN keeps predictLocalization.m next to it. No scenario yet: one is needed before this can be called settled.
+  - matlab: assignMetaNetXIDs
+    python: raven_toolbox.annotation.assign_metanetx_ids
+    status: parity
+    scenarios:
+      - metanetx_ids_smallyeast
+    notes: >-
+      Both choose the same entry, status, detail, evidence and candidates for every metabolite and reaction of 26
+      models (yeast-GEM, Human-GEM, iML1515 and others) with MNXref 4.5, and write the same cards to the review
+      page. The decision file is the same on both sides. Python changes the model in place and returns the report;
+      RAVEN returns both. The report columns and the file name <reportFile>_model_changes.tsv (RAVEN:
+      _modelChanges.tsv) follow the naming of each language.
   - matlab: assignSBOterms
     python: raven_toolbox.annotation.add_sbo_terms
     status: parity
@@ -511,6 +522,31 @@ entries:
       string on each entity''s own notes[''deltaG''] (cobra has no per-entity numeric side-table to put it
       in). Both are normalised to a plain float (or NaN) before comparison, so that representational
       difference never shows up as one.'
+  - matlab: loadMNXref
+    python: raven_toolbox.annotation.load_mnxref
+    status: parity
+    scenarios:
+      - metanetx_ids_smallyeast
+    notes: >-
+      Both build the reference from the same tables. The stored file is a .mat file in RAVEN and an .npz file in
+      Python, so the two do not share it.
+  - matlab: mapIDsViaMNXref
+    python: raven_toolbox.annotation.map_ids_via_mnxref
+    status: parity
+    scenarios:
+      - metanetx_ids_smallyeast
+    notes: >-
+      RAVEN calls the entity types mets and rxns, Python metabolites and reactions.
+  - matlab: mapKEGGToModel
+    python: raven_toolbox.annotation.map_kegg_to_model
+    status: parity
+    scenarios:
+      - metanetx_ids_smallyeast
+    notes: >-
+      Both give the same report, review page and model for the KEGG reactions of yeast in 26 models. keggModel is
+      the second positional argument in Python. comp and pairs are dictionaries in Python and two-column cell
+      arrays in RAVEN. An added object has the id of the KEGG model in notes['origin'] in Python, and in metFrom,
+      rxnFrom and geneFrom in RAVEN.
   - matlab: saveDeltaG
     python: raven_toolbox.annotation.save_delta_g
     status: parity
@@ -1856,6 +1892,15 @@ entries:
     status: python-only
     reason: Result type. RAVEN returns three positional outputs; raven-toolbox returns one dataclass, so this
       has no MATLAB counterpart by design.
+  - python: raven_toolbox.annotation.KeggMappingReport
+    status: python-only
+    reason: 'Result type of map_kegg_to_model; mapKEGGToModel returns a struct with the same tables.'
+  - python: raven_toolbox.annotation.MNXref
+    status: python-only
+    reason: 'Class of the reference that load_mnxref returns; loadMNXref returns a struct.'
+  - python: raven_toolbox.annotation.MetaNetXReport
+    status: python-only
+    reason: 'Result type of assign_metanetx_ids; assignMetaNetXIDs returns a struct with the same tables.'
   - python: raven_toolbox.annotation.DEFAULT_BIOMASS_MET_NAMES
     status: python-only
     reason: Default-value constant, exported so callers can inspect and override it. RAVEN hard-codes the
