@@ -1,9 +1,9 @@
 """Python side of the OpenKineticsPredictor (OKP) scenario.
 
-Three checkpoints on one ecModel built from ecTestGEM, all through kcats_from_okp: find_met_smiles
+Four checkpoints on one ecModel built from ecTestGEM, all through kcats_from_okp: find_met_smiles
 feeding the two write checkpoints (the job input that kcats_from_okp builds, with the submission
 stopped before it reaches the network), then the stored result of a job parsed into a kcat list
-(use_stored=True). See scenario.yml for why this stops at the CSV boundary rather than the real
+(use_stored=True), and the source file that the call writes and the next call reads. See scenario.yml for why this stops at the CSV boundary rather than the real
 OKP REST API, and for the one real MATLAB bug this scenario's write checkpoint found and
 confirmed fixed ([GECKO #437]).
 
@@ -128,6 +128,7 @@ def _checkpoint_read(model, adapter, inputs: dict) -> dict:
         (data / "OKP_job_catapro.txt").write_text(
             f"jobId: {JOB_ID}\nmethod: {METHOD}\nresultOf: {JOB_ID}\n", encoding="utf-8")
         df, done = kcats_from_okp(model, method=METHOD, use_stored=True, save=False, adapter=scratch)
+        source_file = _source_file(model, scratch, project)
     rows = sorted(
         (
             {
@@ -142,7 +143,18 @@ def _checkpoint_read(model, adapter, inputs: dict) -> dict:
         ),
         key=lambda r: (r["reaction"], r["gene"]),
     )
-    return {"done": bool(done), "rows": rows}
+    return {"done": bool(done), "rows": rows, "source_file": source_file}
+
+
+def _source_file(model, adapter, project: Path) -> dict:
+    """The files left after the source file is written, and the kcats the next call reads from it."""
+    kcats_from_okp(model, method=METHOD, use_stored=True, adapter=adapter)
+    files = sorted(str(f.relative_to(project / "data")).replace("\\", "/")
+                   for f in (project / "data").rglob("*") if f.is_file())
+    df, done = kcats_from_okp(model, method=METHOD, adapter=adapter)
+    rows = sorted(({"reaction": str(r.rxn_id), "substrate": str(r.substrates[0]), "kcat": float(r.kcat),
+                    "source": str(r.source)} for r in df.itertuples()), key=lambda r: r["reaction"])
+    return {"done": bool(done), "files": files, "rows": rows}
 
 
 def run(ctx):

@@ -122,6 +122,7 @@ scratch = adapter;
 scratch.params.path = project;
 [kcatList, done] = kcatsFromOKP(ecModel, 'method', 'CataPro', 'useStored', true, ...
     'save', false, 'modelAdapter', scratch);
+out.source_file = source_file(ecModel, scratch, project);
 n = numel(kcatList.rxns);
 records = cell(1, n);
 for k = 1:n
@@ -134,4 +135,25 @@ keys = cellfun(@(r) [r.reaction char(1) r.gene], records, 'UniformOutput', false
 [~, order] = sort(keys);
 out.done = logical(done);
 out.rows = records(order);
+end
+
+
+function out = source_file(ecModel, adapter, project)
+% The files left after the source file is written, and the kcats the next call reads from it.
+kcatsFromOKP(ecModel, 'method', 'CataPro', 'useStored', true, 'modelAdapter', adapter);
+dataDir = fullfile(project, 'data');
+found = dir(fullfile(dataDir, '**', '*'));
+found = found(~[found.isdir]);
+files = cellfun(@(folder, name) strrep(fullfile(folder, name), [dataDir filesep], ''), ...
+    {found.folder}, {found.name}, 'UniformOutput', false);
+out.files = reshape(sort(strrep(files, filesep, '/')), 1, []);
+[kcatList, done] = kcatsFromOKP(ecModel, 'method', 'CataPro', 'modelAdapter', adapter);
+records = cell(1, numel(kcatList.rxns));
+for k = 1:numel(records)
+    records{k} = struct('reaction', kcatList.rxns{k}, 'substrate', kcatList.substrates{k}, ...
+        'kcat', double(kcatList.kcats(k)), 'source', kcatList.kcatSource{k});
+end
+[~, order] = sort(kcatList.rxns);
+out.rows = records(order);
+out.done = logical(done);
 end

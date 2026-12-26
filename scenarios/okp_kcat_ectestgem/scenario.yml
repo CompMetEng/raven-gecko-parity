@@ -4,7 +4,8 @@ description: >-
   OpenKineticsPredictor (OKP): findMetSmiles feeding the job input that kcatsFromOKP /
   kcats_from_okp writes (with the submission stopped before it reaches the network), then
   the stored result of a job read through kcatsFromOKP / kcats_from_okp (useStored /
-  use_stored) into a kcatList, all on ecTestGEM. OKP is one of several interchangeable
+  use_stored) into a kcatList, and the source file that replaces the job files and is
+  read by the next call, all on ecTestGEM. OKP is one of several interchangeable
   kcat-prediction sources (alongside DLKcat, already covered by kcat_chain_ectestgem) --- a
   REST-submitted CSV round trip through predictor.openkinetics.org rather than a locally-run
   model, so this scenario stops at the CSV boundary on both sides rather than hitting the

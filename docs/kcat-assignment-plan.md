@@ -207,7 +207,7 @@ Reports give the line of the file.
 |---|---|---|---|---|
 | `kcatsFromBrenda` | `kcats_from_brenda` | Fuzzy BRENDA matching (engine: `fuzzyKcatMatching`) | Locally, on the BRENDA asset | `aggregation` (`max`, `median`; `p75` once the BRENDA asset has it), `forceWClvl`, `ecRxns` |
 | `kcatsFromDLKcat` | `kcats_from_dlkcat` | DLKcat (engines: `writeDLKcatInput`, `runDLKcat`, `readDLKcatOutput`) | Docker image | `run` (rerun DLKcat, otherwise reuse its existing output), `ecRxns` |
-| `kcatsFromOKP` | `kcats_from_okp` | OpenKineticsPredictor (engines: the submit, fetch and read functions) | Web service with a job queue | `method` (one per call, file `okp_<method>.tsv`; job and result in `data/OKP_job_<method>.txt` and `data/OKP_output_<method>.csv`), `wait`, `resubmit`, `useStored` |
+| `kcatsFromOKP` | `kcats_from_okp` | OpenKineticsPredictor (engines: the submit, fetch and read functions) | Web service with a job queue | `method` (one per call, file `okp_<method>.tsv`; the job in `data/OKP_job_<method>.txt` until the file is written), `wait`, `resubmit`, `useStored` |
 | `kcatsFromECTree` | `kcats_from_ec_tree` | EC tree estimate from the BRENDA measurement file | Locally | `k` (shrinkage, default 5) |
 | `kcatsFromHomologs` | `kcats_from_homologs` | Identity-weighted homolog mean | MMseqs2 | identity and coverage limits, number of homologs |
 
