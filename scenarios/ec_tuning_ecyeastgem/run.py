@@ -4,7 +4,9 @@ sensitivity_tuning and fit_sigma on the full_ecModel tutorial's ecYeastGEM befor
 See scenario.yml.
 """
 
+import gzip
 import math
+import tempfile
 from pathlib import Path
 
 import cobra
@@ -40,7 +42,11 @@ def fresh(inputs: dict):
     folder = Path(inputs["adapter_python"])
     adapter = ModelAdapter.from_folder(folder)
     adapter.params.path = folder
-    model = load_ec_model(str(inputs["model_file"]), adapter)
+    with tempfile.TemporaryDirectory(prefix="parity_ectuning_") as workdir:
+        path = Path(workdir) / "ecYeastGEM_untuned.yml"
+        with gzip.open(inputs["model_gz"], "rb") as source:
+            path.write_bytes(source.read())
+        model = load_ec_model(path, adapter)
     model.solver = str(inputs["python_solver"])
     model.tolerance = float(inputs["python_tolerance"])
     model.adapter = adapter
@@ -72,8 +78,7 @@ def _tuned(model, result) -> dict:
     }
 
 
-def _tune(inputs, *, growth, fold=None, ignore=None) -> dict:
-    model = fresh(inputs)
+def _tune(model, inputs, *, growth, fold=None, ignore=None) -> dict:
     kwargs = {"desired_growth_rate": float(growth), "bio_rxn": str(inputs["bio_rxn"]), "verbose": False}
     if fold is not None:
         kwargs["fold_change"] = float(fold)
@@ -90,24 +95,32 @@ def run(ctx):
     inputs = ctx["inputs"]
     results = {}
 
-    default = run_case(lambda: _tune(inputs, growth=inputs["desired_growth"]))
+    # fresh() is called outside run_case: a model that cannot be read stops the scenario.
+    model = fresh(inputs)
+    default = run_case(lambda: _tune(model, inputs, growth=inputs["desired_growth"]))
     results["default"] = default
+
+    model_ignore = fresh(inputs)
 
     def ignoring():
         first = default["value"]["tuned"][0]["enzymes"].split(";")[0]
-        out = _tune(inputs, growth=inputs["desired_growth"], ignore=[first])
+        out = _tune(model_ignore, inputs, growth=inputs["desired_growth"], ignore=[first])
         out["ignored"] = first
         return out
 
     results["ignore_first"] = run_case(ignoring)
+    model_low = fresh(inputs)
     results["low_growth_fold_2"] = run_case(
-        lambda: _tune(inputs, growth=inputs["desired_growth_low"], fold=inputs["fold_change_low"])
+        lambda: _tune(
+            model_low, inputs, growth=inputs["desired_growth_low"], fold=inputs["fold_change_low"]
+        )
     )
 
+    model_sigma = fresh(inputs)
+
     def sigma():
-        model = fresh(inputs)
         result = fit_sigma(
-            model,
+            model_sigma,
             growth_rate=float(inputs["sigma_growth_rate"]),
             p_tot=float(inputs["sigma_p_tot"]),
             f=float(inputs["sigma_f"]),
@@ -115,7 +128,7 @@ def run(ctx):
         )
         return {
             "sigma": num(result.sigma),
-            "model_pool_ub": num(model.reactions.get_by_id("prot_pool_exchange").upper_bound),
+            "model_pool_ub": num(model_sigma.reactions.get_by_id("prot_pool_exchange").upper_bound),
         }
 
     results["sigma_fitter"] = run_case(sigma)
